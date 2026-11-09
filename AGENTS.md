@@ -35,3 +35,4 @@ use the editor.
 - Persist the visitor's draft cart in browser storage after hydration, without customer accounts or payments.
 - Use the shared storefront for the home and catalog routes, and separate content routes for company and contact pages.
 - Centralize storefront styles in semantic CSS tokens and use the shared Button for interactive controls.
+- Keep the internal product and inventory management system separate from the public catalog, as required by the extension proposal; submitting a WhatsApp request is not a confirmed sale or inventory deduction.
