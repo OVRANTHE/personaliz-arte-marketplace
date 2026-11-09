@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Keep TanStack Start routing and React; Next.js is not compatible with this managed template.
+- Keep the catalog and cart logic in a browser-safe typed module with static demo products; no backend is required for this storefront.
+- Persist the visitor's draft cart in browser storage after hydration, without customer accounts or payments.
+- Use the shared storefront for the home and catalog routes, and separate content routes for company and contact pages.
+- Centralize storefront styles in semantic CSS tokens and use the shared Button for interactive controls.
