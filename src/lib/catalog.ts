@@ -34,7 +34,7 @@ export const products: Product[] = [
   {id:21,name:'Kit Presente de Aniversário',description:'Um conjunto especial para celebrar alguém.',price:99.90,category:'Presentes Personalizados',image:gift},
   {id:22,name:'Kit Boas-vindas Corporativo',description:'Uma lembrança personalizada para sua equipe.',price:119.90,category:'Presentes Personalizados',image:gift},
 ];
-export type CartItem = { productId: number; quantity: number; personalization: string; size?: string };
+export type CartItem = { productId: number; quantity: number; personalization: string; size?: string | undefined };
 export const money = (amount: number) => new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(amount);
 export const whatsappNumber = '5512991130311';
 export function cartTotal(items: CartItem[]) { return items.reduce((sum,item)=>sum+(products.find(p=>p.id===item.productId)?.price ?? 0)*item.quantity,0); }
