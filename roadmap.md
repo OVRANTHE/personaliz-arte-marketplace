@@ -10,4 +10,4 @@
 - [ ] Substituir produtos fictícios pelos sete produtos reais, com preços, capacidades e dimensões confirmados pelo usuário.
 - [ ] Criar acesso administrativo protegido e cadastro/edição de produtos com foto.
 - [ ] Incluir marcação clicável na foto e gravação/anexo de áudio, associados ao pedido pelo WhatsApp.
-- [ ] Verificar catálogo, personalização e cadastro administrativo; liberar conta administrativa após confirmação do e-mail.
+- [ ] Verificar catálogo, personalização e cadastro administrativo; liberar personalizartpersonalizart0@gmail.com após confirmação da conta.
