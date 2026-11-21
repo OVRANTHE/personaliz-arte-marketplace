@@ -14,16 +14,131 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      personalizations: {
+        Row: {
+          audio_path: string | null
+          created_at: string
+          id: string
+          image: string
+          instructions: string
+          point_x: number | null
+          point_y: number | null
+          product_id: number
+          product_name: string
+        }
+        Insert: {
+          audio_path?: string | null
+          created_at?: string
+          id?: string
+          image: string
+          instructions?: string
+          point_x?: number | null
+          point_y?: number | null
+          product_id: number
+          product_name: string
+        }
+        Update: {
+          audio_path?: string | null
+          created_at?: string
+          id?: string
+          image?: string
+          instructions?: string
+          point_x?: number | null
+          point_y?: number | null
+          product_id?: number
+          product_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personalizations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          capacity: string
+          category: string
+          created_at: string
+          description: string
+          dimensions: string
+          featured: boolean
+          id: number
+          image: string
+          image_note: string
+          image_path: string
+          name: string
+          price: number | null
+          published: boolean
+        }
+        Insert: {
+          capacity?: string
+          category: string
+          created_at?: string
+          description: string
+          dimensions?: string
+          featured?: boolean
+          id?: number
+          image?: string
+          image_note?: string
+          image_path?: string
+          name: string
+          price?: number | null
+          published?: boolean
+        }
+        Update: {
+          capacity?: string
+          category?: string
+          created_at?: string
+          description?: string
+          dimensions?: string
+          featured?: boolean
+          id?: number
+          image?: string
+          image_note?: string
+          image_path?: string
+          name?: string
+          price?: number | null
+          published?: boolean
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +265,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
