@@ -31,8 +31,10 @@ use the editor.
 
 ## Application rules
 - Keep TanStack Start routing and React; Next.js is not compatible with this managed template.
-- Keep the catalog and cart logic in a browser-safe typed module with static demo products; no backend is required for this storefront.
+- Keep product and cart types browser-safe; public catalog reads use loader-backed queries of published Cloud products, while administrator writes require database-verified roles and RLS.
 - Persist the visitor's draft cart in browser storage after hydration, without customer accounts or payments.
 - Use the shared storefront for the home and catalog routes, and separate content routes for company and contact pages.
 - Centralize storefront styles in semantic CSS tokens and use the shared Button for interactive controls.
 - Keep the internal product and inventory management system separate from the public catalog, as required by the extension proposal; submitting a WhatsApp request is not a confirmed sale or inventory deduction.
+- Keep personalization recordings private, with bounded validated uploads and unguessable individual sharing links; never expose a public personalization listing.
+- Store image marker positions in normalized photo coordinates and retain them with each cart line so placement survives viewport changes and WhatsApp sharing.

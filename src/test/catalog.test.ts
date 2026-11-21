@@ -1,10 +1,16 @@
 import { describe,it,expect } from 'vitest';
-import { products,categories,addCartItem,cartTotal,orderMessage,whatsappUrl,filterProducts } from '@/lib/catalog';
-describe('Catálogo e pedido pelo WhatsApp',()=>{
- it('contém pelo menos 20 produtos completos',()=>{expect(products.length).toBeGreaterThanOrEqual(20);expect(products.every(p=>p.name && p.description && p.image && p.price>0)).toBe(true);});
- it('inclui as cinco categorias solicitadas',()=>{expect([...categories]).toEqual(['Canecas','Camisetas','Almofadas','Azulejos','Presentes Personalizados']);});
- it('pesquisa sem acentos e respeita categoria',()=>{expect(filterProducts('azulejo','Azulejos').map(p=>p.id)).toEqual([4,16,17,18]);expect(filterProducts('caneca','Camisetas')).toEqual([]);});
- it('soma itens iguais e mantém personalizações diferentes',()=>{const a={productId:1,quantity:1,personalization:'Ana'};let items=addCartItem([a],a);expect(items[0]?.quantity).toBe(2);items=addCartItem(items,{...a,personalization:'Bia'});expect(items).toHaveLength(2);});
- it('calcula duas canecas e uma camiseta e inclui pedido na mensagem',()=>{const items=[{productId:1,quantity:2,personalization:'Ana'},{productId:2,quantity:1,personalization:'',size:'M'}];expect(cartTotal(items)).toBeCloseTo(131.70);const text=orderMessage(items);expect(text).toContain('Caneca Personalizada (2x)');expect(text).toContain('Camiseta Personalizada (1x)');expect(text).toContain('131,70');expect(text).toContain('Tamanho: M');});
+import { products,addCartItem,cartTotal,orderMessage,whatsappUrl,filterProducts,imagePoint,cartItemSchema } from '@/lib/catalog';
+import { productSchema } from '@/lib/product-schema';
+describe('Produtos reais e personalização',()=>{
+ it('exibe somente a tábua e os dois modelos térmicos informados',()=>{expect(products.map(p=>p.id)).toEqual([101,102,103]);expect(products.map(p=>p.name)).toEqual(['Tábua personalizada','Copo térmico menor','Copo térmico maior']);});
+ it('mantém as dimensões da tábua informadas pela loja',()=>{expect(products.find(p=>p.id===101)?.dimensions).toBe('35,5 × 21,5 cm');});
+ it('não inventa preços para os produtos reais',()=>{expect(products.map(p=>p.price)).toEqual([null,null,null]);const text=orderMessage([{productId:101,quantity:1,personalization:''}]);expect(text).toContain('Valor do pedido: a confirmar com a loja');expect(text).not.toContain('R$');});
+ it('pesquisa sem acentos e respeita categoria',()=>{expect(filterProducts('tabua','Tábuas').map(p=>p.id)).toEqual([101]);expect(filterProducts('copo','Tábuas')).toEqual([]);});
+ it('mantém marcações e áudios diferentes em itens separados',()=>{const a={productId:101,quantity:1,personalization:'Ana',point:{x:20,y:30}};expect(addCartItem([a],{...a,point:{x:80,y:30}})).toHaveLength(2);expect(addCartItem([a],{...a,customizationId:'9d019928-a393-47c6-89f3-a822992159dd',hasAudio:true})).toHaveLength(2);});
+ it('mantém localização e link do áudio na mensagem para a loja',()=>{const text=orderMessage([{productId:101,quantity:2,personalization:'Ana',point:{x:25,y:50},customizationId:'9d019928-a393-47c6-89f3-a822992159dd',hasAudio:true}]);expect(text).toContain('25.0% da esquerda, 50.0% do topo');expect(text).toContain('Foto marcada e áudio: https://personaliz-arte-marketplace.lovable.app/personalizacao/9d019928-a393-47c6-89f3-a822992159dd');});
+ it('calcula o ponto proporcional à foto sem sair de seus limites',()=>{expect(imagePoint(150,300,{left:100,top:200,width:200,height:200})).toEqual({x:25,y:50});expect(imagePoint(900,-1,{left:100,top:200,width:200,height:200})).toEqual({x:100,y:0});});
+ it('inclui novos produtos do catálogo no total',()=>{const p=products[0];if(!p)throw new Error('Produto ausente');expect(cartTotal([{productId:104,quantity:2,personalization:''}],[{...p,id:104,price:45}])).toBe(90);});
+ it('valida as marcações guardadas no carrinho',()=>{expect(cartItemSchema.safeParse({productId:101,quantity:1,personalization:'',point:{x:101,y:20}}).success).toBe(false);});
+ it('valida o cadastro de produtos pelo administrador',()=>{const data={name:'Tábua',description:'Bambu',category:'Tábuas',price:null,dimensions:'35,5 × 21,5 cm',capacity:'',imageNote:'Foto real',published:true,featured:true};expect(productSchema.safeParse(data).success).toBe(true);expect(productSchema.safeParse({...data,price:-5}).success).toBe(false);expect(productSchema.safeParse({...data,name:''}).success).toBe(false);});
  it('envia para o WhatsApp informado pela loja',()=>{expect(whatsappUrl('Olá')).toBe('https://wa.me/5512991130311?text=Ol%C3%A1');});
 });
