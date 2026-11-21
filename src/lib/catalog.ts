@@ -2,15 +2,19 @@ import board from '@/assets/tabua-real.png.asset.json';
 import thermal from '@/assets/garrafa-termica-recebida.png.asset.json';
 import { z } from 'zod';
 
-export const categories = ['Tábuas', 'Copos térmicos'] as const;
+export const categories = ['Tábuas', 'Copos e garrafas', 'Churrasco'] as const;
 export type Category = string;
 export type Product = { id: number; name: string; description: string; price: number | null; category: string; image: string; dimensions: string; capacity: string; imageNote: string; imagePath?: string; published?: boolean; featured?: boolean; badge?: string };
 export const categoryImages = [board.url, thermal.url];
 export const fallbackImage = board.url;
 export const products: Product[] = [
-  { id:101, name:'Tábua personalizada', description:'Tábua de bambu para personalização.', price:null, category:'Tábuas', image:board.url, dimensions:'35,5 × 21,5 cm', capacity:'', imageNote:'Foto real enviada pela loja', featured:true },
-  { id:102, name:'Copo térmico menor', description:'Copo térmico no modelo menor. Capacidade a confirmar com a loja.', price:null, category:'Copos térmicos', image:thermal.url, dimensions:'', capacity:'', imageNote:'Foto recebida: modelo a confirmar', featured:true },
-  { id:103, name:'Copo térmico maior', description:'Copo térmico no modelo maior. Capacidade a confirmar com a loja.', price:null, category:'Copos térmicos', image:thermal.url, dimensions:'', capacity:'', imageNote:'Foto recebida: modelo a confirmar', featured:true },
+  { id:101, name:'Tábua retangular grande', description:'Tábua de bambu para personalização.', price:45, category:'Tábuas', image:board.url, dimensions:'44,5 × 29 × 1,5 cm', capacity:'', imageNote:'Foto real enviada pela loja', featured:true },
+  { id:102, name:'Garrafa 700 ml', description:'Garrafa com tampa e alça para personalização.', price:35, category:'Copos e garrafas', image:thermal.url, dimensions:'', capacity:'700 ml', imageNote:'Foto real enviada pela loja', featured:true },
+  { id:103, name:'Copo 350 ml', description:'Copo de 350 ml para personalização.', price:25, category:'Copos e garrafas', image:'', dimensions:'', capacity:'350 ml', imageNote:'Foto aguardando envio', featured:false },
+  { id:104, name:'Tábua retangular pequena', description:'Tábua retangular para personalização.', price:35, category:'Tábuas', image:'', dimensions:'33,5 × 21,5 × 1,5 cm', capacity:'', imageNote:'Foto aguardando envio', featured:false },
+  { id:105, name:'Tábua redonda', description:'Tábua redonda para personalização.', price:30, category:'Tábuas', image:'', dimensions:'24 × 24 cm', capacity:'', imageNote:'Foto aguardando envio', featured:false },
+  { id:106, name:'Faca e garfo de churrasco Caerus', description:'Conjunto de faca e garfo de churrasco Caerus.', price:25, category:'Churrasco', image:'', dimensions:'', capacity:'', imageNote:'Foto aguardando envio', featured:false },
+  { id:107, name:'Copo térmico 473 ml', description:'Copo térmico para personalização.', price:25, category:'Copos e garrafas', image:'', dimensions:'', capacity:'473 ml', imageNote:'Foto aguardando envio', featured:false },
 ];
 export const pointSchema = z.object({ x:z.number().min(0).max(100), y:z.number().min(0).max(100) });
 export type PersonalizationPoint = z.infer<typeof pointSchema>;

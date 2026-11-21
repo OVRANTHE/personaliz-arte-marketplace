@@ -7,7 +7,7 @@
 - [x] Analisar o PDF: catálogo público alinhado à proposta, sem pagamento e com pedidos pelo WhatsApp.
 - [ ] Controle de estoque separado — não faz parte do cadastro de produtos solicitado nesta etapa.
 - [x] Inserir Instagram oficial @personalizarte012 nos contatos da loja.
-- [ ] Substituir produtos fictícios pelos produtos reais informados, com preços sob consulta.
+- [ ] Substituir produtos fictícios pelos sete produtos reais, com preços, capacidades e dimensões confirmados pelo usuário.
 - [ ] Criar acesso administrativo protegido e cadastro/edição de produtos com foto.
 - [ ] Incluir marcação clicável na foto e gravação/anexo de áudio, associados ao pedido pelo WhatsApp.
 - [ ] Verificar catálogo, personalização e cadastro administrativo; liberar conta administrativa após confirmação do e-mail.
