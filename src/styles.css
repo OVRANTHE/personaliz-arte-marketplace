@@ -275,6 +275,7 @@ audio {max-width:100%;width:100%;min-width:0;}
 .admin-product-list {display:flex;flex-direction:column;}
 .admin-product {display:flex;align-items:center;gap:20px;padding-block:20px;border-bottom:1px solid var(--border);}
 .admin-product img {width:75px;height:75px;object-fit:contain;background:var(--muted);border-radius:5px;}
+.admin-missing-photo {width:75px;height:75px;display:grid;place-items:center;background:var(--muted);color:var(--muted-foreground);font-size:11px;flex-shrink:0;border-radius:5px;}
 .admin-product div {flex:1;min-width:0;}
 .admin-product h3 {font-size:15px;font-weight:700;overflow-wrap:anywhere;}
 .admin-product p,.admin-product span {font-size:12px;color:var(--muted-foreground);}
