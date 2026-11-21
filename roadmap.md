@@ -5,5 +5,9 @@
 - [x] Verificar navegação e carrinho em computador e celular.
 - [x] Confirmar WhatsApp real da loja: (12) 99113-0311.
 - [x] Analisar o PDF: catálogo público alinhado à proposta, sem pagamento e com pedidos pelo WhatsApp.
-- [ ] Desenvolver a segunda solução de gestão de produtos e estoque, separada do catálogo — aguarda definição do próximo escopo pelo usuário.
+- [ ] Controle de estoque separado — não faz parte do cadastro de produtos solicitado nesta etapa.
 - [x] Inserir Instagram oficial @personalizarte012 nos contatos da loja.
+- [ ] Substituir produtos fictícios pelos produtos reais informados, com preços sob consulta.
+- [ ] Criar acesso administrativo protegido e cadastro/edição de produtos com foto.
+- [ ] Incluir marcação clicável na foto e gravação/anexo de áudio, associados ao pedido pelo WhatsApp.
+- [ ] Verificar catálogo, personalização e cadastro administrativo; liberar conta administrativa após confirmação do e-mail.
