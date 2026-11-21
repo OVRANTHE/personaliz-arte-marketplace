@@ -284,7 +284,7 @@ audio {max-width:100%;width:100%;min-width:0;}
 .personalization-page .markable-photo {margin-bottom:20px;}
 .shared-instructions {white-space:pre-wrap;overflow-wrap:anywhere;margin-block:20px;}
 .category-grid {grid-template-columns:repeat(2,minmax(0,220px));}
-.hero-photo {object-position:right center;opacity:0.18;}
+.hero-photo {object-fit:contain;object-position:right center;opacity:1;}
 .hero h1 {font-size:40px;}
 .product-form>button {white-space:normal;min-height:45px;height:auto;}
 @media(max-width:700px){.admin-form-grid{grid-template-columns:1fr;}.admin-product{gap:12px;}.admin-product img{width:60px;height:60px;}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.audio-actions button{font-size:12px;}.hero h1{font-size:31px;}.hero-photo{opacity:1;}.personalization-page h1{font-size:24px;}}
