@@ -6,13 +6,54 @@ import { publicCatalogClient, mapProduct, browserStorageUrl, checkMediaSignature
 
 export const listProducts=createServerFn({method:'GET'}).handler(async()=>{
   const client=publicCatalogClient();
+  try {
+    const baseUrl=(process.env['GESTECH_STOCK_URL'] ?? 'http://127.0.0.1:3001').replace(/\/+$/, '');
+    const response=await fetch(`${baseUrl}/api/personalizarte/products`,{cache:'no-store',signal:AbortSignal.timeout(3000)});
+    if(response.ok){
+      const synced=await response.json() as {products?:{personalizarteId:number|null;sku:string;name:string;description:string;category:string;dimensions:string;capacity:string;imageUrl:string;price:number|null;stock:number;active:boolean;featured:boolean}[]};
+      if(synced.products?.length){
+        const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+        await Promise.all(synced.products.map(async product=>{
+          const row={
+            ...(product.personalizarteId ? {id:product.personalizarteId}:{}),
+            sku:product.sku,
+            name:product.name,
+            description:product.description || `Produto personalizado ${product.name}.`,
+            category:product.category || 'Personalizados',
+            dimensions:product.dimensions || '',
+            capacity:product.capacity || '',
+            image:product.imageUrl || '',
+            image_path:'',
+            image_note:'Foto gerenciada pelo GestECH',
+            price:product.price,
+            published:product.active,
+            featured:product.featured,
+          };
+          await supabaseAdmin.from('products').upsert(row,{onConflict:'sku'});
+        }));
+      }
+    }
+  } catch {
+    // If GestECH is offline, the existing Supabase catalog remains available.
+  }
   const {data,error}=await client.from('products').select('*').eq('published',true).order('id');
   if(error)throw new Error('Não foi possível carregar os produtos.');
-  return Promise.all((data ?? []).map(async row=>{
+  const rows=await Promise.all((data ?? []).map(async row=>{
     if(!row.image_path)return mapProduct(row);
     const result=await client.storage.from('product-photos').createSignedUrl(row.image_path,3600);
     return mapProduct(row,result.data ? browserStorageUrl(result.data.signedUrl) : '');
   }));
+  try {
+    const baseUrl=(process.env['GESTECH_STOCK_URL'] ?? 'http://127.0.0.1:3001').replace(/\/+$/, '');
+    const ids=rows.map(product=>product.id).join(',');
+    const response=await fetch(`${baseUrl}/api/personalizarte/stock?ids=${encodeURIComponent(ids)}`,{cache:'no-store',signal:AbortSignal.timeout(3000)});
+    if(!response.ok)throw new Error('GestECH indisponível.');
+    const stockData=await response.json() as {products?:{personalizarteId:number;stock:number}[]};
+    const stockById=new Map((stockData.products ?? []).map(item=>[item.personalizarteId,item.stock]));
+    return rows.map(product=>({...product,stock:stockById.get(product.id) ?? 0}));
+  } catch {
+    return rows.map(product=>({...product,stock:0}));
+  }
 });
 export const adminCatalog=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
   const role=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});
@@ -34,10 +75,23 @@ export const saveProduct=createServerFn({method:'POST'}).middleware([requireSupa
   if(role.error||!role.data)throw new Error('Somente administradores podem alterar produtos.');
   const p=data.product;let imagePath:string|undefined;
   if(data.file){await checkMediaSignature(data.file);imagePath=`${crypto.randomUUID()}.${data.file.type==='image/png'?'png':data.file.type==='image/webp'?'webp':'jpg'}`;const upload=await context.supabase.storage.from('product-photos').upload(imagePath,data.file,{contentType:data.file.type,upsert:false});if(upload.error)throw new Error('Não foi possível salvar a foto.');}
-  const row={name:p.name,description:p.description,category:p.category,price:p.price,dimensions:p.dimensions,capacity:p.capacity,image_note:p.imageNote,published:p.published,featured:p.featured,...(imagePath ? {image_path:imagePath,image:''}:{})};
+  const sku=p.sku ?? (p.id ? `PA-${p.id}` : undefined);
+  const row={...(sku !== undefined ? {sku}:{}),name:p.name,description:p.description,category:p.category,price:p.price,dimensions:p.dimensions,capacity:p.capacity,image_note:p.imageNote,published:p.published,featured:p.featured,...(imagePath ? {image_path:imagePath,image:''}:{})};
   if(!p.id&&!imagePath)throw new Error('Adicione uma foto real do produto.');
   const result=p.id ? await context.supabase.from('products').update(row).eq('id',p.id).select('id').single():await context.supabase.from('products').insert(row).select('id').single();
   if(result.error){if(imagePath)await context.supabase.storage.from('product-photos').remove([imagePath]);throw new Error('Não foi possível salvar o produto.');}
+  const baseUrl=(process.env['GESTECH_STOCK_URL'] ?? '').replace(/\/+$/, '');
+  const syncSecret=process.env['GESTECH_PERSONALIZARTE_SYNC_SECRET'];
+  if(baseUrl&&syncSecret){
+    const sku=p.sku ?? `PA-${result.data.id}`;
+    void fetch(`${baseUrl}/api/personalizarte/products`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-gestech-sync-secret':syncSecret},
+      body:JSON.stringify({personalizarteId:result.data.id,sku,name:p.name,description:p.description,category:p.category,dimensions:p.dimensions,capacity:p.capacity,price:p.price,active:p.published,featured:p.featured}),
+      cache:'no-store',
+      signal:AbortSignal.timeout(5000),
+    }).catch(()=>{});
+  }
   return result.data;
 });
 

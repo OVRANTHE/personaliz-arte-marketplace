@@ -16,6 +16,7 @@ import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as PersonalizacaoIdRouteImport } from './routes/personalizacao.$id'
+import { Route as ApiPersonalizarteSyncRouteImport } from './routes/api/personalizarte/sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const PersonalizacaoIdRoute = PersonalizacaoIdRouteImport.update({
   path: '/personalizacao/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPersonalizarteSyncRoute = ApiPersonalizarteSyncRouteImport.update({
+  id: '/api/personalizarte/sync',
+  path: '/api/personalizarte/sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
   '/personalizacao/$id': typeof PersonalizacaoIdRoute
+  '/api/personalizarte/sync': typeof ApiPersonalizarteSyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
   '/personalizacao/$id': typeof PersonalizacaoIdRoute
+  '/api/personalizarte/sync': typeof ApiPersonalizarteSyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
   '/personalizacao/$id': typeof PersonalizacaoIdRoute
+  '/api/personalizarte/sync': typeof ApiPersonalizarteSyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/sobre'
     | '/personalizacao/$id'
+    | '/api/personalizarte/sync'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/sobre'
     | '/personalizacao/$id'
+    | '/api/personalizarte/sync'
   id:
     | '__root__'
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/sobre'
     | '/personalizacao/$id'
+    | '/api/personalizarte/sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   SobreRoute: typeof SobreRoute
   PersonalizacaoIdRoute: typeof PersonalizacaoIdRoute
+  ApiPersonalizarteSyncRoute: typeof ApiPersonalizarteSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PersonalizacaoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/personalizarte/sync': {
+      id: '/api/personalizarte/sync'
+      path: '/api/personalizarte/sync'
+      fullPath: '/api/personalizarte/sync'
+      preLoaderRoute: typeof ApiPersonalizarteSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   SobreRoute: SobreRoute,
   PersonalizacaoIdRoute: PersonalizacaoIdRoute,
+  ApiPersonalizarteSyncRoute: ApiPersonalizarteSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

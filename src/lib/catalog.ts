@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 export const categories = ['Tábuas', 'Copos e garrafas', 'Churrasco'] as const;
 export type Category = string;
-export type Product = { id: number; name: string; description: string; price: number | null; category: string; image: string; dimensions: string; capacity: string; imageNote: string; imagePath?: string; published?: boolean; featured?: boolean; badge?: string };
+export type Product = { id: number; sku?: string; name: string; description: string; price: number | null; category: string; image: string; dimensions: string; capacity: string; imageNote: string; imagePath?: string; published?: boolean; featured?: boolean; badge?: string; stock?: number };
 export const categoryImages = [board.url, thermal.url];
 export const fallbackImage = board.url;
 export const products: Product[] = [

@@ -3,6 +3,7 @@ import { pointSchema } from './catalog';
 
 export const productSchema = z.object({
   id:z.number().int().positive().optional(),
+  sku:z.string().trim().max(80).optional(),
   name:z.string().trim().min(1,'Informe o nome').max(100),
   description:z.string().trim().min(1,'Informe a descrição').max(1000),
   category:z.string().trim().min(1,'Informe a categoria').max(80),

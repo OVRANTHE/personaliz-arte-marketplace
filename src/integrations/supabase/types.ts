@@ -73,6 +73,7 @@ export type Database = {
           name: string
           price: number | null
           published: boolean
+          sku: string | null
         }
         Insert: {
           capacity?: string
@@ -88,6 +89,7 @@ export type Database = {
           name: string
           price?: number | null
           published?: boolean
+          sku?: string | null
         }
         Update: {
           capacity?: string
@@ -103,6 +105,7 @@ export type Database = {
           name?: string
           price?: number | null
           published?: boolean
+          sku?: string | null
         }
         Relationships: []
       }

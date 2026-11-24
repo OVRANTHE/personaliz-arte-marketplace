@@ -41,6 +41,7 @@ export function PersonalizationForm({product,onAdd}:{product:Product;onAdd:(item
   async function submit(e:React.FormEvent){
     e.preventDefault();setError('');setBusy(true);
     try{
+      if(product.stock!==undefined&&quantity>product.stock)throw new Error(`Só há ${product.stock} unidade(s) disponível(is).`);
       let customizationId:string|undefined;
       if(point||audio){const data=new FormData();data.set('details',JSON.stringify({productId:product.id,instructions,...(point?{point}:{})}));if(audio)data.set('audio',audio);const result=await save({data});customizationId=result.id;}
       onAdd({productId:product.id,quantity,personalization:instructions.trim(),...(point?{point}:{}),...(customizationId?{customizationId,hasAudio:!!audio}:{})});
@@ -54,7 +55,7 @@ export function PersonalizationForm({product,onAdd}:{product:Product;onAdd:(item
     {point&&<p className="point-summary">Local marcado: {point.x.toFixed(1)}% da esquerda · {point.y.toFixed(1)}% do topo</p>}
     <label>Detalhes da personalização<textarea aria-label="Detalhes da personalização" placeholder="Nome, frase, desenho e detalhes da sua ideia" rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={1500}/></label>
     <div className="audio-panel"><strong>Mensagem de áudio</strong><div className="audio-actions"><Button type="button" variant={recording?'destructive':'outline'} disabled={busy||starting} onClick={()=>recording?recorder.current?.stop():void startRecording()}>{recording?<Square/>:<Mic/>}{recording?'Parar gravação':starting?'Acessando microfone…':'Gravar áudio'}</Button><label className="audio-upload"><Upload/>Anexar áudio<input type="file" aria-label="Anexar áudio" accept="audio/*,.webm" disabled={recording||busy||starting} onChange={e=>{const file=e.target.files?.[0];if(!file)return;try{validateMedia(file,'audio');setAudio(file);setError('');}catch(err){setError(err instanceof Error?err.message:'Áudio inválido.');}e.target.value='';}}/></label></div>{recording&&<p role="status" className="recording-status">Gravação em andamento</p>}{audioUrl&&<div className="audio-preview"><audio controls src={audioUrl} aria-label="Ouvir mensagem de áudio"/><Button type="button" variant="ghost" size="icon" aria-label="Remover áudio" title="Remover áudio" onClick={()=>setAudio(null)}><Trash2/></Button></div>}</div>
-    <label>Quantidade<input type="number" aria-label="Quantidade" min={1} max={999} required value={quantity} onChange={e=>setQuantity(Number(e.target.value))}/></label>
+    <label>Quantidade<input type="number" aria-label="Quantidade" min={1} max={product.stock ?? 999} required value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(product.stock ?? 999,Number(e.target.value)||1)))}/></label>
     <p className="cart-disclaimer">A marcação e o áudio serão guardados ao adicionar ao carrinho. Quem receber o link poderá acessá-los. A loja confirma a arte e o valor pelo WhatsApp.</p>
     {error&&<p className="form-error" role="alert">{error}</p>}
     <Button type="submit" size="store" disabled={busy||recording||starting}>{busy?'Guardando personalização…':`Adicionar ao carrinho · ${productPrice(product.price === null ? null:product.price*quantity)}`}</Button>
