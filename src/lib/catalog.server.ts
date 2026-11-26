@@ -9,7 +9,8 @@ export function publicCatalogClient() {
 }
 export type ProductRow=Database['public']['Tables']['products']['Row'];
 export function mapProduct(row:ProductRow,image=row.image):Product {
-  return {id:row.id,...(row.sku !== null ? {sku:row.sku}:{}),name:row.name,description:row.description,category:row.category,price:row.price,dimensions:row.dimensions,capacity:row.capacity,image,imagePath:row.image_path,imageNote:row.image_note,published:row.published,featured:row.featured};
+  const sku = (row as { sku?: string | null }).sku?.trim() || `PA-${row.id}`;
+  return {id:row.id,sku,name:row.name,description:row.description,category:row.category,price:row.price,dimensions:row.dimensions,capacity:row.capacity,image,imagePath:row.image_path,imageNote:row.image_note,published:row.published,featured:row.featured};
 }
 export function browserStorageUrl(url:string) {
   const publicUrl=import.meta.env['VITE_SUPABASE_URL'];

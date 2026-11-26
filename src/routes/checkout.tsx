@@ -156,7 +156,7 @@ export function CheckoutPage() {
 
     if (unpricedProduct) {
       setErrorMessage(
-        `O produto "${unpricedProduct.product.name}" está sob consulta. Fale com a loja pelo WhatsApp para encomendar.`,
+        `O produto "${unpricedProduct.product.name}" está sob consulta e não pode ser incluído no pagamento online.`,
       );
       return;
     }
@@ -180,7 +180,7 @@ export function CheckoutPage() {
           },
         },
         items: cartWithProducts.map(({ item, product }) => ({
-          sku: product.sku!,
+          sku: product.sku ?? `PA-${product.id}`,
           quantity: item.quantity,
           ...(item.personalization ? { personalization: item.personalization } : {}),
           ...(item.size ? { size: item.size } : {}),

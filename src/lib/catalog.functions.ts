@@ -12,31 +12,36 @@ export const listProducts=createServerFn({method:'GET'}).handler(async()=>{
   } catch {
     // client unavailable
   }
+  let gestechProducts: {personalizarteId:number|null;sku:string;name:string;description:string;category:string;dimensions:string;capacity:string;imageUrl:string;price:number|null;stock:number;active:boolean;featured:boolean}[] = [];
   try {
     const baseUrl=(process.env['GESTECH_STOCK_URL'] ?? 'http://127.0.0.1:3001').replace(/\/+$/, '');
     const response=await fetch(`${baseUrl}/api/personalizarte/products`,{cache:'no-store',signal:AbortSignal.timeout(3000)});
     if(response.ok){
       const synced=await response.json() as {products?:{personalizarteId:number|null;sku:string;name:string;description:string;category:string;dimensions:string;capacity:string;imageUrl:string;price:number|null;stock:number;active:boolean;featured:boolean}[]};
-      if(synced.products?.length && client){
-        try {
-          const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-          await Promise.all(synced.products.map(async product=>{
-            // Only update existing rows — never reinsert products that were deleted from Supabase
-            const updateRow={
-              name:product.name,
-              description:product.description || `Produto personalizado ${product.name}.`,
-              category:product.category || 'Personalizados',
-              dimensions:product.dimensions || '',
-              capacity:product.capacity || '',
-              image_note:'Foto gerenciada pelo GestECH',
-              price:product.price,
-              published:product.active,
-              featured:product.featured,
-            };
-            await supabaseAdmin.from('products').update(updateRow).eq('sku',product.sku);
-          }));
-        } catch {
-          // Supabase sync ignored if unavailable
+      if(synced.products?.length){
+        gestechProducts = synced.products;
+        if(client){
+          try {
+            const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+            await Promise.all(synced.products.map(async product=>{
+              if(!product.personalizarteId) return;
+              // Only update existing rows — never reinsert products that were deleted from Supabase
+              const updateRow={
+                name:product.name,
+                description:product.description || `Produto personalizado ${product.name}.`,
+                category:product.category || 'Personalizados',
+                dimensions:product.dimensions || '',
+                capacity:product.capacity || '',
+                image_note:'Foto gerenciada pelo GestECH',
+                price:product.price,
+                published:product.active,
+                featured:product.featured,
+              };
+              await supabaseAdmin.from('products').update(updateRow).eq('id', product.personalizarteId);
+            }));
+          } catch {
+            // Supabase sync ignored if unavailable
+          }
         }
       }
     }
@@ -86,9 +91,11 @@ export const listProducts=createServerFn({method:'GET'}).handler(async()=>{
     return fallbackProducts;
   }
   const rows=await Promise.all((data ?? []).map(async row=>{
-    if(!row.image_path||!client)return mapProduct(row);
+    const gestech = gestechProducts.find(p => p.personalizarteId === row.id);
+    const rowWithSku = gestech?.sku ? { ...row, sku: gestech.sku } : row;
+    if(!row.image_path||!client)return mapProduct(rowWithSku);
     const result=await client.storage.from('product-photos').createSignedUrl(row.image_path,3600);
-    return mapProduct(row,result.data ? browserStorageUrl(result.data.signedUrl) : '');
+    return mapProduct(rowWithSku,result.data ? browserStorageUrl(result.data.signedUrl) : '');
   }));
   try {
     const baseUrl=(process.env['GESTECH_STOCK_URL'] ?? 'http://127.0.0.1:3001').replace(/\/+$/, '');
@@ -147,7 +154,9 @@ export const saveProduct=createServerFn({method:'POST'}).middleware([requireSupa
   const p=data.product;let imagePath:string|undefined;
   if(data.file){await checkMediaSignature(data.file);imagePath=`${crypto.randomUUID()}.${data.file.type==='image/png'?'png':data.file.type==='image/webp'?'webp':'jpg'}`;const upload=await context.supabase.storage.from('product-photos').upload(imagePath,data.file,{contentType:data.file.type,upsert:false});if(upload.error)throw new Error('Não foi possível salvar a foto.');}
   const sku=p.sku ?? (p.id ? `PA-${p.id}` : undefined);
-  const row={...(sku !== undefined ? {sku}:{}),name:p.name,description:p.description,category:p.category,price:p.price,dimensions:p.dimensions,capacity:p.capacity,image_note:p.imageNote,published:p.published,featured:p.featured,...(imagePath ? {image_path:imagePath,image:''}:{})};
+  // Persistência de SKU é opcional: a coluna pode não existir no banco remoto.
+  // O SKU efetivo é resolvido a partir do GestECH (ou derivado do id).
+  const row={name:p.name,description:p.description,category:p.category,price:p.price,dimensions:p.dimensions,capacity:p.capacity,image_note:p.imageNote,published:p.published,featured:p.featured,...(imagePath ? {image_path:imagePath,image:''}:{})};
   if(!p.id&&!imagePath)throw new Error('Adicione uma foto real do produto.');
   const result=p.id ? await context.supabase.from('products').update(row).eq('id',p.id).select('id').single():await context.supabase.from('products').insert(row).select('id').single();
   if(result.error){if(imagePath)await context.supabase.storage.from('product-photos').remove([imagePath]);throw new Error('Não foi possível salvar o produto.');}
