@@ -129,11 +129,6 @@ export function CheckoutPage() {
     });
   }, [cart, products]);
 
-  // Validar se há itens sob consulta (sem SKU ou sem preço)
-  const unpricedProduct = useMemo(() => {
-    return cartWithProducts.find(({ product }) => !product.sku || product.price === null);
-  }, [cartWithProducts]);
-
   const subtotal = useMemo(() => {
     return cartWithProducts.reduce(
       (sum, { item, product }) => sum + (product.price ?? 0) * item.quantity,
@@ -151,13 +146,6 @@ export function CheckoutPage() {
 
     if (cartWithProducts.length === 0) {
       setErrorMessage("Seu carrinho está vazio.");
-      return;
-    }
-
-    if (unpricedProduct) {
-      setErrorMessage(
-        `O produto "${unpricedProduct.product.name}" está sob consulta. Fale com a loja pelo WhatsApp para encomendar.`,
-      );
       return;
     }
 
@@ -180,7 +168,7 @@ export function CheckoutPage() {
           },
         },
         items: cartWithProducts.map(({ item, product }) => ({
-          sku: product.sku!,
+          sku: product.sku || `PROD-${product.id}`,
           quantity: item.quantity,
           ...(item.personalization ? { personalization: item.personalization } : {}),
           ...(item.size ? { size: item.size } : {}),
