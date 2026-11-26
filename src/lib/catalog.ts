@@ -8,13 +8,13 @@ export type Product = { id: number; sku?: string; name: string; description: str
 export const categoryImages = [board.url, thermal.url];
 export const fallbackImage = board.url;
 export const products: Product[] = [
-  { id:101, name:'Tábua retangular grande', description:'Tábua de bambu para personalização.', price:45, category:'Tábuas', image:board.url, dimensions:'44,5 × 29 × 1,5 cm', capacity:'', imageNote:'Foto real enviada pela loja', featured:true },
-  { id:102, name:'Garrafa 700 ml', description:'Garrafa com tampa e alça para personalização.', price:35, category:'Copos e garrafas', image:thermal.url, dimensions:'', capacity:'700 ml', imageNote:'Foto real enviada pela loja', featured:true },
-  { id:103, name:'Copo 350 ml', description:'Copo de 350 ml para personalização.', price:25, category:'Copos e garrafas', image:'', dimensions:'', capacity:'350 ml', imageNote:'Foto aguardando envio', featured:false },
-  { id:104, name:'Tábua retangular pequena', description:'Tábua retangular para personalização.', price:35, category:'Tábuas', image:'', dimensions:'33,5 × 21,5 × 1,5 cm', capacity:'', imageNote:'Foto aguardando envio', featured:false },
-  { id:105, name:'Tábua redonda', description:'Tábua redonda para personalização.', price:30, category:'Tábuas', image:'', dimensions:'24 × 24 cm', capacity:'', imageNote:'Foto aguardando envio', featured:false },
-  { id:106, name:'Faca e garfo de churrasco Caerus', description:'Conjunto de faca e garfo de churrasco Caerus.', price:25, category:'Churrasco', image:'', dimensions:'', capacity:'', imageNote:'Foto aguardando envio', featured:false },
-  { id:107, name:'Copo térmico 473 ml', description:'Copo térmico para personalização.', price:25, category:'Copos e garrafas', image:'', dimensions:'', capacity:'473 ml', imageNote:'Foto aguardando envio', featured:false },
+  { id:101, sku:'TAB-RET-G', name:'Tábua retangular grande', description:'Tábua de bambu para personalização.', price:45, category:'Tábuas', image:board.url, dimensions:'44,5 × 29 × 1,5 cm', capacity:'', imageNote:'Foto real enviada pela loja', featured:true },
+  { id:102, sku:'GAR-700',   name:'Garrafa 700 ml', description:'Garrafa com tampa e alça para personalização.', price:35, category:'Copos e garrafas', image:thermal.url, dimensions:'', capacity:'700 ml', imageNote:'Foto real enviada pela loja', featured:true },
+  { id:103, sku:'COP-350',   name:'Copo 350 ml', description:'Copo de 350 ml para personalização.', price:25, category:'Copos e garrafas', image:'', dimensions:'', capacity:'350 ml', imageNote:'Foto aguardando envio', featured:false },
+  { id:104, sku:'TAB-RET-P', name:'Tábua retangular pequena', description:'Tábua retangular para personalização.', price:35, category:'Tábuas', image:'', dimensions:'33,5 × 21,5 × 1,5 cm', capacity:'', imageNote:'Foto aguardando envio', featured:false },
+  { id:105, sku:'TAB-RED',   name:'Tábua redonda', description:'Tábua redonda para personalização.', price:30, category:'Tábuas', image:'', dimensions:'24 × 24 cm', capacity:'', imageNote:'Foto aguardando envio', featured:false },
+  { id:106, sku:'CHU-FGC',   name:'Faca e garfo de churrasco Caerus', description:'Conjunto de faca e garfo de churrasco Caerus.', price:25, category:'Churrasco', image:'', dimensions:'', capacity:'', imageNote:'Foto aguardando envio', featured:false },
+  { id:107, sku:'COP-TER-473', name:'Copo térmico 473 ml', description:'Copo térmico para personalização.', price:25, category:'Copos e garrafas', image:'', dimensions:'', capacity:'473 ml', imageNote:'Foto aguardando envio', featured:false },
 ];
 export const pointSchema = z.object({ x:z.number().min(0).max(100), y:z.number().min(0).max(100) });
 export type PersonalizationPoint = z.infer<typeof pointSchema>;
