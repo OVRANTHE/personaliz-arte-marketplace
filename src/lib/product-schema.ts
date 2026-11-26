@@ -1,0 +1,20 @@
+import { z } from 'zod';
+import { pointSchema } from './catalog';
+
+export const productSchema = z.object({
+  id:z.number().int().positive().optional(),
+  sku:z.string().trim().max(80).optional(),
+  name:z.string().trim().min(1,'Informe o nome').max(100),
+  description:z.string().trim().min(1,'Informe a descrição').max(1000),
+  category:z.string().trim().min(1,'Informe a categoria').max(80),
+  price:z.number().positive('O preço deve ser maior que zero').max(99999999).nullable(),
+  dimensions:z.string().trim().max(100), capacity:z.string().trim().max(100),
+  imageNote:z.string().trim().max(200), published:z.boolean(), featured:z.boolean(),
+});
+export const personalizationSchema = z.object({ productId:z.number().int().positive(), instructions:z.string().trim().max(1500), point:pointSchema.optional() });
+export const photoTypes = ['image/jpeg','image/png','image/webp'];
+export const audioTypes = ['audio/webm','video/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav','audio/x-wav'];
+export function validateMedia(file:File,kind:'photo'|'audio') {
+  if(file.size === 0 || file.size > (kind === 'photo' ? 5 : 10)*1024*1024) throw new Error(kind === 'photo' ? 'A foto deve ter até 5 MB.' : 'O áudio deve ter até 10 MB.');
+  if(!(kind === 'photo' ? photoTypes:audioTypes).includes(file.type.split(';')[0] ?? '')) throw new Error(kind === 'photo' ? 'Use uma foto JPG, PNG ou WebP.' : 'Use áudio WebM, OGG, MP4, MP3 ou WAV.');
+}

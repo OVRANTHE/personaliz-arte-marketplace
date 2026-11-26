@@ -1,0 +1,14 @@
+# PersonalizArte
+- [x] Criar identidade visual original e catálogo com 22 produtos demonstrativos.
+- [x] Implementar pesquisa, categorias, personalização, carrinho e mensagem de pedido pelo WhatsApp, sem pagamento online.
+- [x] Incluir destaques, sobre, depoimentos, contatos e SEO.
+- [x] Verificar navegação e carrinho em computador e celular.
+- [x] Confirmar WhatsApp real da loja: (12) 99113-0311.
+- [x] Analisar o PDF: catálogo público alinhado à proposta, sem pagamento e com pedidos pelo WhatsApp.
+- [ ] Controle de estoque separado — não faz parte do cadastro de produtos solicitado nesta etapa.
+- [x] Inserir Instagram oficial @personalizarte012 nos contatos da loja.
+- [ ] Substituir produtos fictícios pelos sete produtos reais, com preços, capacidades e dimensões confirmados pelo usuário.
+- [ ] Associar as cinco novas fotos aos produtos reais e conferir resolução.
+- [ ] Criar acesso administrativo protegido e cadastro/edição de produtos com foto.
+- [ ] Incluir marcação clicável na foto e gravação/anexo de áudio, associados ao pedido pelo WhatsApp.
+- [ ] Verificar catálogo, personalização e cadastro administrativo; liberar personalizartpersonalizart0@gmail.com após confirmação da conta.

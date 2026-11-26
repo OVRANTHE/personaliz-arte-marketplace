@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+.output/
+.wrangler/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Package manager
+bun.lockb
+pnpm-lock.yaml
+
+# TanStack Start
+.tanstack/
+
+# Drizzle
+drizzle/*.sql
+
+# Test coverage
+coverage/
+
+# Misc
+*.tsbuildinfo
