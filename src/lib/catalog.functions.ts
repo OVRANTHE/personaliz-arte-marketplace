@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { productSchema, personalizationSchema, validateMedia } from './product-schema';
 import { publicCatalogClient, mapProduct, browserStorageUrl, checkMediaSignature } from './catalog.server';
 import { products as fallbackProducts } from './catalog';
+import { mergeCatalog, type GestechProduct } from './catalog-merge';
 
 export const listProducts=createServerFn({method:'GET'}).handler(async()=>{
   let client: ReturnType<typeof publicCatalogClient> | null = null;
@@ -12,12 +13,12 @@ export const listProducts=createServerFn({method:'GET'}).handler(async()=>{
   } catch {
     // client unavailable
   }
-  let gestechProducts: {personalizarteId:number|null;sku:string;name:string;description:string;category:string;dimensions:string;capacity:string;imageUrl:string;price:number|null;stock:number;active:boolean;featured:boolean}[] = [];
+  let gestechProducts: GestechProduct[] = [];
   try {
     const baseUrl=(process.env['GESTECH_STOCK_URL'] ?? 'http://127.0.0.1:3001').replace(/\/+$/, '');
     const response=await fetch(`${baseUrl}/api/personalizarte/products`,{cache:'no-store',signal:AbortSignal.timeout(3000)});
     if(response.ok){
-      const synced=await response.json() as {products?:{personalizarteId:number|null;sku:string;name:string;description:string;category:string;dimensions:string;capacity:string;imageUrl:string;price:number|null;stock:number;active:boolean;featured:boolean}[]};
+      const synced=await response.json() as {products?: GestechProduct[]};
       if(synced.products?.length){
         gestechProducts = synced.products;
         if(client){
@@ -64,25 +65,9 @@ export const listProducts=createServerFn({method:'GET'}).handler(async()=>{
       const baseUrl=(process.env['GESTECH_STOCK_URL'] ?? 'http://127.0.0.1:3001').replace(/\/+$/, '');
       const response=await fetch(`${baseUrl}/api/personalizarte/products`,{cache:'no-store',signal:AbortSignal.timeout(3000)});
       if(response.ok){
-        const synced=await response.json() as {products?:{personalizarteId:number|null;sku:string;name:string;description:string;category:string;dimensions:string;capacity:string;imageUrl:string;price:number|null;stock:number;active:boolean;featured:boolean}[]};
+        const synced=await response.json() as {products?: GestechProduct[]};
         if(synced.products?.length){
-          return synced.products
-            .filter(p => p.active)
-            .map(p => ({
-              id: p.personalizarteId ?? 100,
-              ...(p.sku ? {sku: p.sku} : {}),
-              name: p.name,
-              description: p.description || '',
-              category: p.category || 'Personalizados',
-              price: p.price,
-              image: p.imageUrl || '',
-              dimensions: p.dimensions || '',
-              capacity: p.capacity || '',
-              imageNote: '',
-              published: p.active,
-              featured: p.featured,
-              stock: p.stock
-            }));
+          return mergeCatalog([], synced.products);
         }
       }
     } catch {
@@ -90,13 +75,15 @@ export const listProducts=createServerFn({method:'GET'}).handler(async()=>{
     }
     return fallbackProducts;
   }
-  const rows=await Promise.all((data ?? []).map(async row=>{
+  const storeProducts=await Promise.all((data ?? []).map(async row=>{
     const gestech = gestechProducts.find(p => p.personalizarteId === row.id);
     const rowWithSku = gestech?.sku ? { ...row, sku: gestech.sku } : row;
     if(!row.image_path||!client)return mapProduct(rowWithSku);
     const result=await client.storage.from('product-photos').createSignedUrl(row.image_path,3600);
     return mapProduct(rowWithSku,result.data ? browserStorageUrl(result.data.signedUrl) : '');
   }));
+  const rows=mergeCatalog(storeProducts,gestechProducts);
+  const isFromCrm=(product:{id:number;sku?:string})=>(p:GestechProduct)=>p.personalizarteId===product.id || (!!product.sku && p.sku===product.sku);
   try {
     const baseUrl=(process.env['GESTECH_STOCK_URL'] ?? 'http://127.0.0.1:3001').replace(/\/+$/, '');
     const ids=rows.map(product=>product.id).join(',');
@@ -104,9 +91,9 @@ export const listProducts=createServerFn({method:'GET'}).handler(async()=>{
     if(!response.ok)throw new Error('GestECH indisponível.');
     const stockData=await response.json() as {products?:{personalizarteId:number;stock:number}[]};
     const stockById=new Map((stockData.products ?? []).map(item=>[item.personalizarteId,item.stock]));
-    return rows.map(product=>({...product,stock:stockById.get(product.id) ?? 0}));
+    return rows.map(product=>gestechProducts.some(isFromCrm(product)) ? product : {...product,stock:stockById.get(product.id) ?? product.stock ?? 0});
   } catch {
-    return rows.map(product=>({...product,stock:0}));
+    return rows.map(product=>gestechProducts.some(isFromCrm(product)) ? product : {...product,stock:product.stock ?? 0});
   }
 });
 export const adminCatalog=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
