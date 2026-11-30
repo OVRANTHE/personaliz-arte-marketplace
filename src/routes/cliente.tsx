@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { Home, LogOut, MapPin, Package, ShieldCheck, UserRound } from "lucide-react";
-import { adminSession } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { StoreShell } from "@/components/store/store-shell";
 import { AuthForm } from "@/components/admin-login";
 import { supabase } from "@/integrations/supabase/client";
 
 // Área do cliente (/cliente/*): login de cliente e menu próprio; as páginas
-// filhas só carregam com login. O painel tem login exclusivo em /admin/login.
+// filhas só carregam com login. O painel tem login e sessão próprios em
+// /admin/login: entrar ou sair aqui nunca altera a sessão do painel.
 
 export const Route = createFileRoute("/cliente")({
   head: () => ({
@@ -32,7 +31,6 @@ const menu = [
 
 function CustomerLayout() {
   const queryClient = useQueryClient();
-  const fetchAdminSession = useServerFn(adminSession);
   const [session, setSession] = useState<{ email: string } | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -47,14 +45,6 @@ function CustomerLayout() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // Atalho para o painel só para quem já é administrador (conferido no banco).
-  const admin = useQuery({
-    queryKey: ["account", "is-admin", session?.email ?? ""],
-    queryFn: () => fetchAdminSession(),
-    enabled: !!session,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -118,12 +108,6 @@ function CustomerLayout() {
                   {item.label}
                 </Link>
               ))}
-              {admin.data?.allowed && (
-                <Link to="/admin/dashboard" className="account-nav-link account-admin-link">
-                  <ShieldCheck aria-hidden="true" />
-                  Painel administrativo
-                </Link>
-              )}
               <Button
                 variant="ghost"
                 className="account-nav-link account-signout"

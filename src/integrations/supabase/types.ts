@@ -834,6 +834,263 @@ export type Database = {
           },
         ];
       };
+      analytics_events: {
+        Row: {
+          id: number;
+          session_id: string;
+          event: string;
+          path: string;
+          product_id: number | null;
+          created_at: string;
+        };
+        Insert: {
+          session_id: string;
+          event: string;
+          path?: string;
+          product_id?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          session_id?: string;
+          event?: string;
+          path?: string;
+          product_id?: number | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      bi_settings: {
+        Row: {
+          id: number;
+          health_green_min: number;
+          health_yellow_min: number;
+          points_green: number;
+          points_yellow: number;
+          points_red: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          id?: number;
+          health_green_min?: number;
+          health_yellow_min?: number;
+          points_green?: number;
+          points_yellow?: number;
+          points_red?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          id?: number;
+          health_green_min?: number;
+          health_yellow_min?: number;
+          points_green?: number;
+          points_yellow?: number;
+          points_red?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      kpi_change_log: {
+        Row: {
+          id: number;
+          entity: string;
+          entity_key: string;
+          field: string;
+          old_value: string | null;
+          new_value: string | null;
+          changed_by: string | null;
+          changed_by_email: string;
+          changed_at: string;
+        };
+        Insert: {
+          entity: string;
+          entity_key: string;
+          field: string;
+          old_value?: string | null;
+          new_value?: string | null;
+          changed_by?: string | null;
+          changed_by_email?: string;
+          changed_at?: string;
+        };
+        Update: {
+          entity?: string;
+          entity_key?: string;
+          field?: string;
+          old_value?: string | null;
+          new_value?: string | null;
+          changed_by?: string | null;
+          changed_by_email?: string;
+          changed_at?: string;
+        };
+        Relationships: [];
+      };
+      kpi_dashboards: {
+        Row: {
+          key: string;
+          name: string;
+          description: string;
+          weight: number;
+          position: number;
+          active: boolean;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          key: string;
+          name: string;
+          description?: string;
+          weight?: number;
+          position?: number;
+          active?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          key?: string;
+          name?: string;
+          description?: string;
+          weight?: number;
+          position?: number;
+          active?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      kpi_definitions: {
+        Row: {
+          key: string;
+          dashboard_key: string;
+          name: string;
+          description: string;
+          unit: string;
+          kpi_type: string;
+          target: number | null;
+          green_limit: number | null;
+          yellow_limit: number | null;
+          red_limit: number | null;
+          range_min: number | null;
+          range_max: number | null;
+          weight: number;
+          criticality: string;
+          frequency: string;
+          scales_with_period: boolean;
+          param_value: number | null;
+          param_label: string;
+          position: number;
+          active: boolean;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          key: string;
+          dashboard_key: string;
+          name: string;
+          description?: string;
+          unit: string;
+          kpi_type: string;
+          target?: number | null;
+          green_limit?: number | null;
+          yellow_limit?: number | null;
+          red_limit?: number | null;
+          range_min?: number | null;
+          range_max?: number | null;
+          weight?: number;
+          criticality?: string;
+          frequency?: string;
+          scales_with_period?: boolean;
+          param_value?: number | null;
+          param_label?: string;
+          position?: number;
+          active?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          key?: string;
+          dashboard_key?: string;
+          name?: string;
+          description?: string;
+          unit?: string;
+          kpi_type?: string;
+          target?: number | null;
+          green_limit?: number | null;
+          yellow_limit?: number | null;
+          red_limit?: number | null;
+          range_min?: number | null;
+          range_max?: number | null;
+          weight?: number;
+          criticality?: string;
+          frequency?: string;
+          scales_with_period?: boolean;
+          param_value?: number | null;
+          param_label?: string;
+          position?: number;
+          active?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      support_tickets: {
+        Row: {
+          id: string;
+          number: string;
+          customer_name: string;
+          customer_email: string;
+          order_id: string | null;
+          channel: string;
+          subject: string;
+          status: string;
+          opened_at: string;
+          first_response_at: string | null;
+          resolved_at: string | null;
+          rating: number | null;
+          notes: string;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          number?: string;
+          customer_name?: string;
+          customer_email?: string;
+          order_id?: string | null;
+          channel?: string;
+          subject: string;
+          status?: string;
+          opened_at?: string;
+          first_response_at?: string | null;
+          resolved_at?: string | null;
+          rating?: number | null;
+          notes?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          number?: string;
+          customer_name?: string;
+          customer_email?: string;
+          order_id?: string | null;
+          channel?: string;
+          subject?: string;
+          status?: string;
+          opened_at?: string;
+          first_response_at?: string | null;
+          resolved_at?: string | null;
+          rating?: number | null;
+          notes?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       store_settings: {
         Row: {
           free_shipping_min: number | null;

@@ -1,5 +1,3 @@
-import board from "@/assets/tabua-real.png.asset.json";
-import thermal from "@/assets/garrafa-termica-recebida.png.asset.json";
 import { z } from "zod";
 
 // Módulo seguro para o navegador: tipos, catálogo de contingência e regras
@@ -46,8 +44,11 @@ export type Product = {
   specifications?: { label: string; value: string }[];
 };
 
-export const categoryImages = [board.url, thermal.url];
-export const fallbackImage = board.url;
+// Fotos reais da loja servidas por public/catalogo (funcionam em qualquer
+// hospedagem, ao contrário dos links de assets do editor Lovable).
+const photo = (file: string) => `/catalogo/${file}`;
+export const fallbackImage = photo("tabua-retangular-44cm.jpg");
+export const categoryImages = [fallbackImage, photo("garrafas-termicas-mori.jpg")];
 
 /** Catálogo de contingência exibido apenas se o banco estiver indisponível. */
 export const products: Product[] = [
@@ -59,7 +60,7 @@ export const products: Product[] = [
     description: "Tábua de bambu para personalização.",
     price: 45,
     category: "Tábuas",
-    image: board.url,
+    image: photo("tabua-retangular-44cm.jpg"),
     dimensions: "44,5 × 29 × 1,5 cm",
     capacity: "",
     imageNote: "Foto real enviada pela loja",
@@ -73,7 +74,7 @@ export const products: Product[] = [
     description: "Garrafa com tampa e alça para personalização.",
     price: 35,
     category: "Copos e garrafas",
-    image: thermal.url,
+    image: photo("garrafas-termicas-mori.jpg"),
     dimensions: "",
     capacity: "700 ml",
     imageNote: "Foto real enviada pela loja",
@@ -87,10 +88,10 @@ export const products: Product[] = [
     description: "Copo de 350 ml para personalização.",
     price: 25,
     category: "Copos e garrafas",
-    image: "",
+    image: photo("copo-termico-taca.jpg"),
     dimensions: "",
     capacity: "350 ml",
-    imageNote: "Foto aguardando envio",
+    imageNote: "Foto real enviada pela loja",
     featured: false,
   },
   {
@@ -101,10 +102,10 @@ export const products: Product[] = [
     description: "Tábua retangular para personalização.",
     price: 35,
     category: "Tábuas",
-    image: "",
+    image: photo("tabua-retangular-33cm.jpg"),
     dimensions: "33,5 × 21,5 × 1,5 cm",
     capacity: "",
-    imageNote: "Foto aguardando envio",
+    imageNote: "Foto real enviada pela loja",
     featured: false,
   },
   {
@@ -115,10 +116,10 @@ export const products: Product[] = [
     description: "Tábua redonda para personalização.",
     price: 30,
     category: "Tábuas",
-    image: "",
+    image: photo("tabua-redonda-24cm.jpg"),
     dimensions: "24 × 24 cm",
     capacity: "",
-    imageNote: "Foto aguardando envio",
+    imageNote: "Foto real enviada pela loja",
     featured: false,
   },
   {
@@ -129,10 +130,10 @@ export const products: Product[] = [
     description: "Conjunto de faca e garfo de churrasco Caerus.",
     price: 25,
     category: "Churrasco",
-    image: "",
+    image: photo("kit-churrasco-caerus.jpg"),
     dimensions: "",
     capacity: "",
-    imageNote: "Foto aguardando envio",
+    imageNote: "Foto real enviada pela loja",
     featured: false,
   },
   {
@@ -143,10 +144,10 @@ export const products: Product[] = [
     description: "Copo térmico para personalização.",
     price: 25,
     category: "Copos e garrafas",
-    image: "",
+    image: photo("copos-termicos-473ml.jpg"),
     dimensions: "",
     capacity: "473 ml",
-    imageNote: "Foto aguardando envio",
+    imageNote: "Foto real enviada pela loja",
     featured: false,
   },
 ];

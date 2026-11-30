@@ -9,25 +9,63 @@ import {
   PackageCheck,
   QrCode,
   Search,
+  ShieldCheck,
   Sparkles,
+  Star,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { catalogQuery } from "@/lib/catalog-query";
 import { fallbackImage, filterProducts, sortProducts, type ProductSort } from "@/lib/catalog";
-import boardAsset from "@/assets/tabua-real.png.asset.json";
 import { StoreShell, WhatsAppButton, chatLink } from "./store/store-shell";
 import { HeroPhoto } from "./store/hero-photo";
 import { ProductCard } from "./store/product-card";
 import { SafeImage } from "./store/safe-image";
 
-const hero = boardAsset.url;
 type Page = "home" | "catalog" | "about" | "contact";
+
+/**
+ * Prova social do hero. Preencha SOMENTE com números reais e verificáveis
+ * (ex.: média do Google/Instagram): { rating: 4.9, customers: 500 }.
+ * Enquanto estiver null, o selo mostra um compromisso verdadeiro da loja em
+ * vez de uma avaliação.
+ */
+const HERO_RATING: { rating: number; customers: number } | null = null;
+
+function HeroTrust() {
+  if (HERO_RATING) {
+    const rating = HERO_RATING.rating.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+    return (
+      <p className="hero-trust">
+        <span className="hero-trust-stars" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Star key={i} />
+          ))}
+        </span>
+        <span>
+          <strong>{rating}/5</strong> por mais de{" "}
+          {HERO_RATING.customers.toLocaleString("pt-BR")} clientes
+        </span>
+      </p>
+    );
+  }
+  return (
+    <p className="hero-trust">
+      <span className="hero-trust-icon" aria-hidden="true">
+        <ShieldCheck />
+      </span>
+      <span>
+        <strong>Arte conferida pela loja</strong> antes da produção
+      </span>
+    </p>
+  );
+}
 
 function About({ full = false }: { full?: boolean }) {
   return (
     <section className={`store-section ${full ? "about-page" : ""}`}>
       <div className="store-container about-inner">
-        <SafeImage src={hero} alt="Tábua de bambu para personalização" />
+        <SafeImage src="/sobre/canecas-personalizadas.jpg" alt="Canecas de chope personalizadas com nomes e escudos de time" />
         <div>
           <span className="eyebrow">Cada detalhe tem uma história</span>
           <h2>
@@ -178,7 +216,15 @@ function Home() {
   return (
     <>
       <section className="hero">
-        <HeroPhoto src={hero} />
+        <div className="hero-media">
+          <HeroPhoto src="/hero/tabua-kit-churrasco-silvio.jpg" />
+          <div className="hero-float-card">
+            <span className="hero-float-icon" aria-hidden="true">
+              <Zap />
+            </span>
+            <strong>Personalização a laser incluída</strong>
+          </div>
+        </div>
         <div className="store-container hero-content">
           <span className="eyebrow">
             <Sparkles size={14} />
@@ -202,6 +248,7 @@ function Home() {
             </Button>
             <WhatsAppButton outline>Fale com a gente</WhatsAppButton>
           </div>
+          <HeroTrust />
           <div className="hero-brand">Para quem você ama. Para a sua empresa. Para você.</div>
         </div>
       </section>
@@ -218,7 +265,9 @@ function Home() {
             },
           ].map(({ Icon, title, text }) => (
             <div className="benefit" key={title}>
-              <Icon />
+              <span className="benefit-icon" aria-hidden="true">
+                <Icon />
+              </span>
               <div>
                 <strong>{title}</strong>
                 <small>{text}</small>

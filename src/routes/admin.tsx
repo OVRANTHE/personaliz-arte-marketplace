@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -6,18 +7,21 @@ import {
   Boxes,
   ExternalLink,
   FolderTree,
+  Headphones,
+  HeartPulse,
   LayoutDashboard,
   LogOut,
   Package,
   Receipt,
   Settings,
+  Target,
   TicketPercent,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingBlock } from "@/components/admin/admin-ui";
 import { adminSession } from "@/lib/admin.functions";
-import { clearLocalAdminCookie } from "@/lib/local-admin-auth";
+import { adminAuth, clearLegacyAdminCookie } from "@/lib/admin-auth-client";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -32,19 +36,22 @@ export const Route = createFileRoute("/admin")({
 
 const nav = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/admin/bi", label: "BI · Health Score", icon: HeartPulse },
+  { to: "/admin/kpis", label: "Governança de KPIs", icon: Target },
   { to: "/admin/pedidos", label: "Pedidos", icon: Receipt },
   { to: "/admin/produtos", label: "Produtos", icon: Package },
   { to: "/admin/categorias", label: "Categorias", icon: FolderTree },
   { to: "/admin/estoque", label: "Estoque", icon: Boxes },
   { to: "/admin/clientes", label: "Clientes", icon: Users },
   { to: "/admin/cupons", label: "Cupons", icon: TicketPercent },
+  { to: "/admin/atendimentos", label: "Atendimentos", icon: Headphones },
   { to: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
   { to: "/admin/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 
 function AdminLayout() {
   const client = useQueryClient();
-  const location = useLocation();
+  const navigate = useNavigate();
   const fetchSession = useServerFn(adminSession);
 
   const session = useQuery({
@@ -54,8 +61,25 @@ function AdminLayout() {
     staleTime: 5 * 60_000,
   });
 
-  function signOut() {
-    clearLocalAdminCookie();
+  // Sem permissão: vai para o login UMA única vez. O <Navigate> anterior
+  // disparava a navegação a cada nova renderização enquanto ela ainda estava
+  // em andamento, criando um laço infinito que congelava a aba do navegador.
+  const denied = !session.isPending && (!!session.error || !session.data?.allowed);
+  const redirected = useRef(false);
+  useEffect(() => {
+    if (!denied || redirected.current) return;
+    redirected.current = true;
+    // Login exclusivo do painel: /admin/login (volta para a página pedida).
+    void navigate({
+      to: "/admin/login",
+      search: { redirect: window.location.pathname },
+      replace: true,
+    });
+  }, [denied, navigate]);
+
+  async function signOut() {
+    clearLegacyAdminCookie();
+    await adminAuth().auth.signOut().catch(() => undefined);
     client.removeQueries({ queryKey: ["admin"] });
     window.location.assign("/admin/login");
   }
@@ -68,9 +92,12 @@ function AdminLayout() {
     );
   }
 
-  if (session.error || !session.data?.allowed) {
-    // Login exclusivo do painel: /admin/login (volta para a página pedida).
-    return <Navigate to="/admin/login" search={{ redirect: location.pathname }} replace />;
+  if (denied || !session.data) {
+    return (
+      <main className="admin-gate">
+        <LoadingBlock label="Abrindo o login do painel…" />
+      </main>
+    );
   }
 
   return (

@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -14,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { track } from "@/lib/analytics";
 
 function NotFoundComponent() {
   return (
@@ -140,6 +142,12 @@ function RootComponent() {
     });
     return () => data.subscription.unsubscribe();
   }, [queryClient, router]);
+
+  // Funil do BI: uma visita por caminho e sessão (anônimo).
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => {
+    track("page_view", { path: pathname });
+  }, [pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>

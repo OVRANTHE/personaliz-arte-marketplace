@@ -28,10 +28,9 @@ import { validateMedia } from "./product-schema";
 // administrador, então a RLS continua valendo. Os módulos *.server são
 // carregados sob demanda para nunca entrarem no pacote do navegador.
 
-const requireAdmin = createMiddleware({ type: "function" })
+export const requireAdmin = createMiddleware({ type: "function" })
   .middleware([adminAccess])
   .server(async ({ next, context }) => {
-    if (context.localAdminEmail) return next();
     const { isAdmin } = await import("./admin.server");
     if (!(await isAdmin(context.supabase, context.userId))) {
       throw new Error("Acesso restrito a administradores.");
@@ -56,9 +55,6 @@ function readImage(input: FormData, field: string) {
 export const adminSession = createServerFn({ method: "GET" })
   .middleware([adminAccess])
   .handler(async ({ context }) => {
-    if (context.localAdminEmail) {
-      return { allowed: true, email: context.localAdminEmail };
-    }
     const { isAdmin } = await import("./admin.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
     return { allowed: await isAdmin(context.supabase, context.userId), email };

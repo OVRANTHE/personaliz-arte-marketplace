@@ -4,13 +4,9 @@ import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
-import {
-  createLocalAdminToken,
-  localAdminCredentialsMatch,
-  writeLocalAdminCookie,
-} from "@/lib/local-admin-auth";
+import { adminAuth, clearLegacyAdminCookie } from "@/lib/admin-auth-client";
 
-/** Formulário de acesso (e-mail/senha, Google, Lovable) usado pelo admin e pela área do cliente. */
+/** Formulário de acesso do CLIENTE (e-mail/senha, Google). O painel usa AdminLogin. */
 export function AuthForm({
   onSignedIn,
   redirectPath,
@@ -189,9 +185,9 @@ export function AuthForm({
   );
 }
 
-/** Login local do painel: substitui a autenticação do Supabase que travava a entrada. */
+/** Login do painel: Supabase Auth com sessão separada da área do cliente; a role "admin" é conferida no banco. */
 export function AdminLogin({ onSignedIn }: { onSignedIn: () => void }) {
-  const [email, setEmail] = useState("admin@personalizarte.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -212,10 +208,19 @@ export function AdminLogin({ onSignedIn }: { onSignedIn: () => void }) {
               .email("Informe um e-mail válido.")
               .parse(email);
             const pass = z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").parse(password);
-            if (!localAdminCredentialsMatch(address, pass)) {
-              throw new Error("E-mail ou senha incorretos.");
+            clearLegacyAdminCookie();
+            // Sessão própria do painel: não interfere no login da área do cliente.
+            const result = await adminAuth().auth.signInWithPassword({
+              email: address,
+              password: pass,
+            });
+            if (result.error || !result.data.session) {
+              throw new Error(
+                result.error?.message === "Email not confirmed"
+                  ? "Confirme o e-mail desta conta antes de entrar."
+                  : "E-mail ou senha incorretos.",
+              );
             }
-            writeLocalAdminCookie(createLocalAdminToken());
             onSignedIn();
           } catch (err) {
             setMessage(err instanceof Error ? err.message : "Não foi possível entrar.");
