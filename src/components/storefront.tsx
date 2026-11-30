@@ -16,6 +16,7 @@ import { catalogQuery } from "@/lib/catalog-query";
 import { fallbackImage, filterProducts, sortProducts, type ProductSort } from "@/lib/catalog";
 import boardAsset from "@/assets/tabua-real.png.asset.json";
 import { StoreShell, WhatsAppButton, chatLink } from "./store/store-shell";
+import { HeroPhoto } from "./store/hero-photo";
 import { ProductCard } from "./store/product-card";
 import { SafeImage } from "./store/safe-image";
 
@@ -177,17 +178,7 @@ function Home() {
   return (
     <>
       <section className="hero">
-        <img
-          className="hero-photo"
-          src={hero}
-          alt="Tábua real de bambu da PersonalizArte"
-          width={1536}
-          height={1024}
-          fetchPriority="high"
-          onError={(e) => {
-            e.currentTarget.src = fallbackImage;
-          }}
-        />
+        <HeroPhoto src={hero} />
         <div className="store-container hero-content">
           <span className="eyebrow">
             <Sparkles size={14} />

@@ -46,6 +46,9 @@ export function dbFail(error: DbError, fallback: string): never {
 // -----------------------------------------------------------------------------
 
 export async function isAdmin(db: Db, userId: string) {
+  // O login local do painel não depende da role no banco.
+  const { localAdminFromRequest } = await import("./local-admin-auth.server");
+  if (localAdminFromRequest()) return true;
   const role = await db.rpc("has_role", { _user_id: userId, _role: "admin" });
   return !role.error && role.data === true;
 }

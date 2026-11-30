@@ -4,6 +4,11 @@ import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import {
+  createLocalAdminToken,
+  localAdminCredentialsMatch,
+  writeLocalAdminCookie,
+} from "@/lib/local-admin-auth";
 
 /** Formulário de acesso (e-mail/senha, Google, Lovable) usado pelo admin e pela área do cliente. */
 export function AuthForm({
@@ -184,14 +189,68 @@ export function AuthForm({
   );
 }
 
+/** Login local do painel: substitui a autenticação do Supabase que travava a entrada. */
 export function AdminLogin({ onSignedIn }: { onSignedIn: () => void }) {
+  const [email, setEmail] = useState("admin@personalizarte.com");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
   return (
-    <AuthForm
-      onSignedIn={onSignedIn}
-      redirectPath="/admin"
-      titles={{ login: "Acesso à administração", signup: "Criar conta", reset: "Recuperar acesso" }}
-      signupNotice="Confirme seu e-mail. A permissão administrativa será liberada separadamente."
-      showLovable
-    />
+    <section className="admin-login">
+      <h2>Acesso à administração</h2>
+      <form
+        className="product-form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setMessage("");
+          try {
+            const address = z
+              .string()
+              .trim()
+              .email("Informe um e-mail válido.")
+              .parse(email);
+            const pass = z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").parse(password);
+            if (!localAdminCredentialsMatch(address, pass)) {
+              throw new Error("E-mail ou senha incorretos.");
+            }
+            writeLocalAdminCookie(createLocalAdminToken());
+            onSignedIn();
+          } catch (err) {
+            setMessage(err instanceof Error ? err.message : "Não foi possível entrar.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <label>
+          E-mail
+          <input
+            type="email"
+            autoComplete="username"
+            required
+            maxLength={255}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <label>
+          Senha
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        {message && <p role="status">{message}</p>}
+        <Button type="submit" disabled={busy}>
+          {busy ? "Entrando…" : "Entrar"}
+        </Button>
+      </form>
+    </section>
   );
 }

@@ -1,9 +1,7 @@
-import { useEffect, useState } from "react";
 import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   BarChart3,
   Boxes,
   ExternalLink,
@@ -13,14 +11,13 @@ import {
   Package,
   Receipt,
   Settings,
-  ShieldAlert,
   TicketPercent,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ErrorBlock, LoadingBlock } from "@/components/admin/admin-ui";
-import { supabase } from "@/integrations/supabase/client";
+import { LoadingBlock } from "@/components/admin/admin-ui";
 import { adminSession } from "@/lib/admin.functions";
+import { clearLocalAdminCookie } from "@/lib/local-admin-auth";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -49,77 +46,31 @@ function AdminLayout() {
   const client = useQueryClient();
   const location = useLocation();
   const fetchSession = useServerFn(adminSession);
-  const [auth, setAuth] = useState<"loading" | "signed-out" | "signed-in">("loading");
-
-  useEffect(() => {
-    void supabase.auth
-      .getSession()
-      .then(({ data }) => setAuth(data.session ? "signed-in" : "signed-out"));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) =>
-      setAuth(session ? "signed-in" : "signed-out"),
-    );
-    return () => data.subscription.unsubscribe();
-  }, []);
 
   const session = useQuery({
     queryKey: ["admin", "session"],
     queryFn: () => fetchSession(),
-    enabled: auth === "signed-in",
     retry: false,
     staleTime: 5 * 60_000,
   });
 
-  async function signOut() {
-    await supabase.auth.signOut();
+  function signOut() {
+    clearLocalAdminCookie();
     client.removeQueries({ queryKey: ["admin"] });
-    setAuth("signed-out");
+    window.location.assign("/admin/login");
   }
 
-  if (auth === "loading" || (auth === "signed-in" && session.isPending)) {
+  if (session.isPending) {
     return (
       <main className="admin-gate">
-        <LoadingBlock
-          label={auth === "loading" ? "Carregando acesso…" : "Conferindo permissões…"}
-        />
+        <LoadingBlock label="Conferindo permissões…" />
       </main>
     );
   }
 
-  if (auth === "signed-out") {
+  if (session.error || !session.data?.allowed) {
     // Login exclusivo do painel: /admin/login (volta para a página pedida).
     return <Navigate to="/admin/login" search={{ redirect: location.pathname }} replace />;
-  }
-
-  if (session.error) {
-    return (
-      <main className="admin-gate">
-        <ErrorBlock error={session.error} onRetry={() => void session.refetch()} />
-      </main>
-    );
-  }
-
-  if (!session.data?.allowed) {
-    return (
-      <main className="admin-gate">
-        <section className="access-message">
-          <ShieldAlert aria-hidden="true" />
-          <h1>Acesso administrativo não liberado</h1>
-          <p>
-            A conta {session.data?.email ? <strong>{session.data.email}</strong> : "conectada"} não
-            tem permissão de administrador.
-          </p>
-          <div className="admin-page-actions">
-            <Button variant="outline" asChild>
-              <Link to="/">Voltar à loja</Link>
-            </Button>
-            <Button variant="outline" onClick={() => void signOut()}>
-              <LogOut />
-              Sair
-            </Button>
-          </div>
-        </section>
-      </main>
-    );
   }
 
   return (

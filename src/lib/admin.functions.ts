@@ -1,5 +1,5 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { adminAccess } from "./admin-access";
 import {
   adminCategorySchema,
   adminProductSchema,
@@ -29,8 +29,9 @@ import { validateMedia } from "./product-schema";
 // carregados sob demanda para nunca entrarem no pacote do navegador.
 
 const requireAdmin = createMiddleware({ type: "function" })
-  .middleware([requireSupabaseAuth])
+  .middleware([adminAccess])
   .server(async ({ next, context }) => {
+    if (context.localAdminEmail) return next();
     const { isAdmin } = await import("./admin.server");
     if (!(await isAdmin(context.supabase, context.userId))) {
       throw new Error("Acesso restrito a administradores.");
@@ -53,8 +54,11 @@ function readImage(input: FormData, field: string) {
 
 /** Usado pelo layout do painel para decidir se mostra o conteúdo. */
 export const adminSession = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([adminAccess])
   .handler(async ({ context }) => {
+    if (context.localAdminEmail) {
+      return { allowed: true, email: context.localAdminEmail };
+    }
     const { isAdmin } = await import("./admin.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
     return { allowed: await isAdmin(context.supabase, context.userId), email };

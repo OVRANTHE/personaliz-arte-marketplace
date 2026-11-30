@@ -6,8 +6,8 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { AdminLogin } from "@/components/admin-login";
 import { LoadingBlock } from "@/components/admin/admin-ui";
-import { supabase } from "@/integrations/supabase/client";
 import { adminSession } from "@/lib/admin.functions";
+import { clearLocalAdminCookie } from "@/lib/local-admin-auth";
 
 // Login exclusivo do painel. Fica fora do layout /admin (sufixo "_"), que
 // redireciona para cá quem não está autenticado. Depois de entrar, a permissão
@@ -56,10 +56,7 @@ function AdminLoginPage() {
   }
 
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void enter();
-      else setState("form");
-    });
+    void enter();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -85,8 +82,8 @@ function AdminLoginPage() {
             </Button>
             <Button
               variant="outline"
-              onClick={async () => {
-                await supabase.auth.signOut();
+              onClick={() => {
+                clearLocalAdminCookie();
                 setState("form");
               }}
             >
