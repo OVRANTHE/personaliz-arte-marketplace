@@ -1,54 +1,362 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { catalogQuery } from '@/lib/catalog-query';
-import { PersonalizationForm } from './personalization';
-import { Link } from '@tanstack/react-router';
-import { ArrowRight, Crosshair, Check, ChevronDown, Gift, Heart, Instagram, Menu, MessageCircle, Minus, PackageCheck, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Star, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { addCartItem, cartTotal, categories, fallbackImage, filterProducts, money, orderMessage, productPrice, hasUnpricedItems, cartItemSchema, whatsappUrl, type CartItem, type Product } from '@/lib/catalog';
-import boardAsset from '@/assets/tabua-real.png.asset.json';
+import { useEffect, useMemo, useState } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  CreditCard,
+  Gift,
+  MessageCircle,
+  PackageCheck,
+  QrCode,
+  Search,
+  Sparkles,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { catalogQuery } from "@/lib/catalog-query";
+import { fallbackImage, filterProducts, sortProducts, type ProductSort } from "@/lib/catalog";
+import boardAsset from "@/assets/tabua-real.png.asset.json";
+import { StoreShell, WhatsAppButton, chatLink } from "./store/store-shell";
+import { HeroPhoto } from "./store/hero-photo";
+import { ProductCard } from "./store/product-card";
+import { SafeImage } from "./store/safe-image";
+
 const hero = boardAsset.url;
+type Page = "home" | "catalog" | "about" | "contact";
 
-const chatLink = whatsappUrl('Olá! Gostaria de saber mais sobre os produtos da PersonalizArte.');
-type Page = 'home' | 'catalog' | 'about' | 'contact';
-function Image({src,alt,className}:{src:string;alt:string;className?:string}) { const [failed,setFailed]=useState(false);useEffect(()=>setFailed(false),[src]);return !src||failed ? <div className={`photo-unavailable ${className ?? ''}`}><ShoppingBag/><span>{src?'Foto indisponível':'Foto aguardando envio'}</span></div>:<img src={src} alt={alt} className={className} width={512} height={512} loading="lazy" onError={()=>setFailed(true)}/>; }
-function Brand() {return <Link to="/" className="brand" aria-label="PersonalizArte, início"><Gift className="brand-icon" strokeWidth={1.7}/><div><div className="brand-name">Personaliz<span>Arte</span></div><span className="brand-tagline">Feito para ser especial</span></div></Link>;}
-function WhatsApp({children='Fale pelo WhatsApp',outline=false}:{children?:React.ReactNode;outline?:boolean}) { return <Button asChild variant={outline?'outline':'whatsapp'} size="store"><a href={chatLink} target="_blank" rel="noopener noreferrer"><MessageCircle/>{children}</a></Button>; }
-function ProductCard({product,onAdd,onDetail}:{product:Product;onAdd:(p:Product)=>void;onDetail:(p:Product)=>void}) { const unavailable=product.stock===0; return <article className="product-card"><div className="product-photo"><a href={`#produto-${product.id}`} onClick={e=>{e.preventDefault();onDetail(product);}} aria-label={`Ver ${product.name}`}><Image src={product.image} alt={product.name}/></a>{product.badge && <span className="product-badge">{product.badge}</span>}{unavailable&&<span className="product-badge">Sem estoque</span>}</div><div className="product-info"><span className="product-category">{product.category}</span><h3 className="product-title"><a href={`#produto-${product.id}`} onClick={e=>{e.preventDefault();onDetail(product);}}>{product.name}</a></h3><p className="product-description">{product.description}</p><div className="product-price">{productPrice(product.price)}<small>{product.dimensions || product.capacity || product.imageNote}</small></div><Button className="product-add" disabled={unavailable} onClick={()=>onAdd(product)}><Crosshair/>{unavailable?'Sem estoque':'Personalizar'}</Button></div></article>; }
-function About({full=false}:{full?:boolean}) {return <section className={`store-section ${full?'about-page':''}`}><div className="store-container about-inner"><Image src={hero} alt="Tábua de bambu para personalização"/><div><span className="eyebrow">Cada detalhe tem uma história</span><h2>Mais do que presentes.<br/>Um jeito de demonstrar carinho.</h2><p>Na PersonalizArte, uma ideia se transforma em um presente cheio de significado. Criamos peças personalizadas para celebrar pessoas, guardar lembranças e tornar os momentos ainda mais especiais.</p><p>De um nome a uma foto, de uma frase a uma identidade visual: o seu toque faz toda a diferença. Vamos criar algo único juntos?</p>{full ? <WhatsApp/> : <Button asChild variant="outline"><Link to="/sobre">Conheça a PersonalizArte<ArrowRight/></Link></Button>}</div></div></section>;}
-function Footer() {return <footer className="store-footer"><div className="store-container"><div className="footer-grid"><div><Brand/><p>Presentes com personalidade.<br/>Detalhes feitos para celebrar as pessoas e os momentos que importam.</p></div><div><h3>Explore o catálogo</h3><div className="footer-links">{categories.map(c=><Link key={c} to="/catalogo" search={{categoria:c}}>{c}</Link>)}</div></div><div><h3>PersonalizArte</h3><div className="footer-links"><Link to="/sobre">Sobre a empresa</Link><Link to="/admin">Área administrativa</Link><Link to="/contato">Fale com a gente</Link><Link to="/catalogo" search={{categoria:'Todos'}}>Todos os produtos</Link><a href={chatLink} target="_blank" rel="noopener noreferrer">Presentes para empresas</a></div></div><div><h3>Vamos conversar?</h3><a className="footer-contact" href={chatLink} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>(12) 99113-0311</a><a className="footer-contact" href="https://www.instagram.com/personalizarte012/" target="_blank" rel="noopener noreferrer" aria-label="Instagram da PersonalizArte: @personalizarte012"><Instagram size={17}/>@personalizarte012</a><p>Seu próximo presente especial começa com uma conversa.</p><WhatsApp>Chamar no WhatsApp</WhatsApp></div></div><div className="footer-bottom"><span>© 2026 PersonalizArte. Feito com carinho.</span><span>Produtos reais · Orçamento pelo WhatsApp</span></div></div></footer>;}
+function About({ full = false }: { full?: boolean }) {
+  return (
+    <section className={`store-section ${full ? "about-page" : ""}`}>
+      <div className="store-container about-inner">
+        <SafeImage src={hero} alt="Tábua de bambu para personalização" />
+        <div>
+          <span className="eyebrow">Cada detalhe tem uma história</span>
+          <h2>
+            Mais do que presentes.
+            <br />
+            Um jeito de demonstrar carinho.
+          </h2>
+          <p>
+            Na PersonalizArte, uma ideia se transforma em um presente cheio de significado. Criamos
+            peças personalizadas para celebrar pessoas, guardar lembranças e tornar os momentos
+            ainda mais especiais.
+          </p>
+          <p>
+            De um nome a uma foto, de uma frase a uma identidade visual: o seu toque faz toda a
+            diferença. Vamos criar algo único juntos?
+          </p>
+          {full ? (
+            <WhatsAppButton />
+          ) : (
+            <Button asChild variant="outline">
+              <Link to="/sobre">
+                Conheça a PersonalizArte
+                <ArrowRight />
+              </Link>
+            </Button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-export function Storefront({page='home',initialCategory='Todos'}:{page?:Page;initialCategory?:string}) {
- const { data: products } = useSuspenseQuery(catalogQuery);
- const availableCategories = [...new Set(products.map(p=>p.category))];
- const [search,setSearch]=useState(''); const [category,setCategory]=useState(initialCategory); const [sort,setSort]=useState('featured');
- const [cart,setCart]=useState<CartItem[]>([]); const [hydrated,setHydrated]=useState(false); const [cartOpen,setCartOpen]=useState(false); const [menuOpen,setMenuOpen]=useState(false);
- const [selected,setSelected]=useState<Product|null>(null);const [note,setNote]=useState('');const [toast,setToast]=useState('');
- useEffect(()=>{setCategory(initialCategory);},[initialCategory]);
- useEffect(()=>{try { const raw=JSON.parse(localStorage.getItem('personalizarte-cart') ?? '[]'); if(Array.isArray(raw))setCart(raw.flatMap((i:unknown)=>{const parsed=cartItemSchema.safeParse(i);return parsed.success&&products.some(p=>p.id===parsed.data.productId)?[parsed.data]:[];})); const rawNote=localStorage.getItem('personalizarte-order-note') ?? ''; if(rawNote) setNote(rawNote); } catch { /* A new cart replaces invalid browser data. */ } setHydrated(true);},[]);
- useEffect(()=>{if(hydrated)try{localStorage.setItem('personalizarte-cart',JSON.stringify(cart));localStorage.setItem('personalizarte-order-note',note);}catch{/* Shopping still works if browser storage is unavailable. */}},[cart,note,hydrated]);
- useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(''),2800);return()=>clearTimeout(timer);},[toast]);
- const count=cart.reduce((sum,i)=>sum+i.quantity,0);
- const catalogProducts=useMemo(()=>{const list=filterProducts(search,category,products);if(sort==='lowest')list.sort((a,b)=>(a.price ?? Infinity)-(b.price ?? Infinity));if(sort==='highest')list.sort((a,b)=>(b.price ?? -Infinity)-(a.price ?? -Infinity));if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));return list;},[search,category,sort,products]);
- const openDetail=(p:Product)=>setSelected(p);
- const addCustomized=(item:CartItem)=>{setCart(current=>addCartItem(current,item));setSelected(null);setToast('Produto personalizado adicionado ao carrinho');};
- const updateQuantity=(index:number,change:number)=>setCart(current=>current.map((i,n)=>{if(n!==index)return i;const p=products.find(p=>p.id===i.productId);const limit=p?.stock ?? 999;return {...i,quantity:Math.max(0,Math.min(limit,i.quantity+change))};}).filter(i=>i.quantity>0));
- const applyCategory=(c:string)=>{setCategory(c);setSearch('');document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});};
- return <>
-  <div className="announcement"><strong>Seu presente, do seu jeito.</strong><span> Personalizados para transformar momentos em lembranças.</span> <Heart size={11} className="inline-block ml-1"/></div>
-  <header className="store-header"><div className="store-container header-main"><Brand/><div className="search-field"><input aria-label="Pesquisar produtos" placeholder="O que você quer personalizar hoje?" value={search} onChange={e=>{setSearch(e.target.value);if(page==='home')document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}} onKeyDown={e=>{if(e.key==='Enter')document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});}}/><Search/></div><div className="header-actions"><Button asChild variant="whatsapp" className="header-whatsapp"><a href={chatLink} target="_blank" rel="noopener noreferrer"><MessageCircle/>Fale com a gente</a></Button><Sheet open={cartOpen} onOpenChange={setCartOpen}><SheetTrigger asChild><Button variant="ghost" className="cart-trigger" aria-label={`Abrir carrinho, ${count} itens`}><ShoppingBag size={22}/><span className="cart-count">{count}</span><span>Meu carrinho</span></Button></SheetTrigger><SheetContent className="cart-sheet"><SheetTitle>Meu carrinho <span className="text-muted-foreground">({count})</span></SheetTitle><SheetDescription>Um presente especial começa aqui.</SheetDescription>{cart.length===0?<div className="cart-empty"><ShoppingBag/><h3>Seu carrinho está vazio</h3><p>Que tal encontrar um presente com a sua cara?</p><Button onClick={()=>{setCartOpen(false);document.getElementById('catalogo')?.scrollIntoView();}}>Explorar produtos<ArrowRight/></Button></div>:<><div className="cart-items">{cart.map((item,index)=>{const p=products.find(p=>p.id===item.productId);if(!p)return null;return <div className="cart-row" key={`${item.productId}-${index}`}><Image src={p.image} alt={p.name}/><div className="cart-row-content"><h3>{p.name}</h3>{item.size&&<p>Tamanho: {item.size}</p>}{item.personalization&&<p>{item.personalization}</p>}{item.customizationId&&<a className="section-link" href={`/personalizacao/${item.customizationId}`} target="_blank" rel="noopener noreferrer">Ver foto marcada{item.hasAudio?' e ouvir áudio':''}</a>}<div className="cart-row-bottom"><div className="quantity-control"><Button variant="ghost" size="icon" aria-label={`Diminuir ${p.name}`} onClick={()=>updateQuantity(index,-1)}><Minus/></Button><span>{item.quantity}</span><Button variant="ghost" size="icon" aria-label={`Aumentar ${p.name}`} onClick={()=>updateQuantity(index,1)}><Plus/></Button></div><strong className="text-xs">{productPrice(p.price === null ? null:p.price*item.quantity)}</strong><Button variant="ghost" size="icon" aria-label={`Remover ${p.name}`} onClick={()=>setCart(current=>current.filter((_,n)=>n!==index))}><Trash2/></Button></div></div></div>;})}</div><label className="text-xs font-semibold mb-2" htmlFor="order-note">Observações do pedido</label><textarea id="order-note" className="cart-note" placeholder="Nomes, frases, ocasião ou detalhes da entrega..." value={note} onChange={e=>setNote(e.target.value)} maxLength={1500}/><div className="cart-total"><span>Total estimado</span><span>{hasUnpricedItems(cart,products)?'A confirmar':money(cartTotal(cart,products))}</span></div><Button asChild size="store"><Link to="/checkout" onClick={()=>setCartOpen(false)}>Finalizar compra<ArrowRight/></Link></Button><div className="text-center mt-2"><a href={whatsappUrl(orderMessage(cart,note,products,typeof window==='undefined'?undefined:window.location.origin))} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"><MessageCircle size={13}/>Falar com a loja no WhatsApp</a></div><p className="cart-disclaimer">Demonstração integrada: o checkout cria o pedido no CRM Gestech e permite simular o pagamento aprovado via Pix ou Cartão.</p></>}</SheetContent></Sheet><Sheet open={menuOpen} onOpenChange={setMenuOpen}><SheetTrigger asChild><Button variant="ghost" size="icon" className="mobile-menu" aria-label="Abrir menu"><Menu/></Button></SheetTrigger><SheetContent><SheetTitle>PersonalizArte</SheetTitle><SheetDescription>Encontre seu próximo presente.</SheetDescription><nav className="mobile-nav-links"><Link to="/" onClick={()=>setMenuOpen(false)}>Início</Link><Link to="/catalogo" search={{categoria:'Todos'}} onClick={()=>setMenuOpen(false)}>Todos os produtos</Link>{categories.map(c=><Link key={c} to="/catalogo" search={{categoria:c}} onClick={()=>setMenuOpen(false)}>{c}</Link>)}<Link to="/sobre" onClick={()=>setMenuOpen(false)}>Sobre nós</Link><Link to="/contato" onClick={()=>setMenuOpen(false)}>Contato</Link><WhatsApp/></nav></SheetContent></Sheet></div></div><div className="nav-bar"><nav className="store-container nav-content"><div className="nav-links"><Link to="/catalogo" search={{categoria:'Todos'}} className="nav-category"><Menu size={16}/>Todos os produtos<ChevronDown size={13}/></Link>{availableCategories.map(c=><Link key={c} to="/catalogo" search={{categoria:c}}>{c}</Link>)}<Link to="/sobre">Sobre nós</Link></div><div className="nav-note"><Gift size={15}/>Pequenos detalhes, grandes sorrisos</div></nav></div></header>
-  <main>
-  {page==='home'&&<><section className="hero"><img className="hero-photo" src={hero} alt="Tábua real de bambu da PersonalizArte" width={1536} height={1024} fetchPriority="high" onError={e=>{e.currentTarget.src=fallbackImage;}}/><div className="store-container hero-content"><span className="eyebrow"><Sparkles size={14}/>PersonalizArte · Presentes personalizados</span><h1>Presentes únicos.<br/>Feitos <span>para você.</span></h1><p>Sua ideia, nosso carinho. Transforme fotos, nomes e histórias em presentes que surpreendem.</p><div className="hero-buttons"><Button asChild size="store"><Link to="/catalogo" search={{categoria:'Todos'}}>Explorar catálogo<ArrowRight/></Link></Button><WhatsApp outline>Fale com a gente</WhatsApp></div><div className="hero-brand">Para quem você ama. Para a sua empresa. Para você.</div></div></section><section className="benefits"><div className="store-container benefit-grid">{[{Icon:Sparkles,title:'Feito do seu jeito',text:'Personalização com carinho'},{Icon:PackageCheck,title:'Qualidade em cada detalhe',text:'Produtos para encantar'},{Icon:MessageCircle,title:'Atendimento próximo',text:'Converse com a gente'},{Icon:Gift,title:'Para todos os momentos',text:'Presentes com significado'}].map(({Icon,title,text})=><div className="benefit" key={title}><Icon/><div><strong>{title}</strong><small>{text}</small></div></div>)}</div></section><section className="store-section"><div className="store-container"><div className="section-heading"><div><h2>O que vamos personalizar?</h2><p>Encontre a inspiração para o seu próximo presente.</p></div><Link className="section-link" to="/catalogo" search={{categoria:'Todos'}}>Ver todas as categorias<ArrowRight size={14}/></Link></div><div className="category-grid">{availableCategories.map((c,i)=><Button asChild variant="category" key={c}><Link to="/catalogo" search={{categoria:c}}><Image src={products.find(p=>p.category===c)?.image ?? fallbackImage} alt={c} className="category-image"/><span className="category-label">{c==='Presentes Personalizados'?'Presentes personalizados':c}<ArrowRight size={13}/></span></Link></Button>)}</div></div></section><section className="featured-section"><div className="store-container"><div className="section-heading"><div><span className="eyebrow mb-2">Os queridinhos da PersonalizArte</span><h2>Pequenos presentes, grandes sorrisos</h2><p>Uma seleção especial para se apaixonar.</p></div><Link className="section-link" to="/catalogo" search={{categoria:'Todos'}}>Ver todos os produtos<ArrowRight size={14}/></Link></div><div className="product-grid">{products.filter(p=>p.featured).map(p=><ProductCard key={p.id} product={p} onAdd={openDetail} onDetail={openDetail}/>)}</div></div></section></>}
-  {(page==='home'||page==='catalog')&&<section className="store-section" id="catalogo"><div className="store-container"><div className="section-heading"><div><h2>{page==='catalog'?'Nosso catálogo':'Encontre o seu presente'}</h2><p>Uma ideia sua. Um toque nosso. Infinitas possibilidades.</p></div><span className="result-count">{catalogProducts.length} produtos</span></div><div className="catalog-tools"><div className="search-field"><input aria-label="Buscar no catálogo" placeholder="Buscar por produto, presente ou inspiração..." value={search} onChange={e=>setSearch(e.target.value)}/><Search/></div><select aria-label="Ordenar produtos" value={sort} onChange={e=>setSort(e.target.value)}><option value="featured">Ordenar: destaques</option><option value="lowest">Menor preço</option><option value="highest">Maior preço</option><option value="name">Nome: A a Z</option></select></div><div className="filter-tabs">{['Todos',...availableCategories].map(c=><Button variant="outline" className={category===c?'active':''} size="sm" key={c} onClick={()=>applyCategory(c)}>{c}</Button>)}</div>{catalogProducts.length?<div className="product-grid">{catalogProducts.map(p=><ProductCard key={p.id} product={p} onAdd={openDetail} onDetail={openDetail}/>)}</div>:<div className="empty-results"><Search className="mx-auto text-muted-foreground"/><h3 className="font-semibold mt-4">Nenhum produto encontrado</h3><p className="text-sm text-muted-foreground my-3">Tente outra palavra ou explore uma nova categoria.</p><Button variant="outline" onClick={()=>{setSearch('');setCategory('Todos');}}>Ver todos os produtos</Button></div>}</div></section>}
-  {(page==='home'||page==='catalog')&&<section className="custom-band"><div className="store-container custom-inner"><div className="custom-title"><Gift/><div><h2>Tem uma ideia especial em mente?</h2><p>Conte para a gente. Vamos dar vida ao seu próximo presente.</p></div></div><WhatsApp>Vamos criar juntos<ArrowRight/></WhatsApp></div></section>}
-  {page==='home'&&<About/>}
-  {page==='about'&&<><div className="store-container content-heading"><span className="eyebrow">Nossa essência</span><h1>Sobre a PersonalizArte</h1><p>Ideias que viram presentes. Presentes que viram lembranças.</p></div><About full/></>}
-  {page==='contact'&&<><div className="store-container content-heading"><span className="eyebrow">Estamos por aqui</span><h1>Vamos criar algo especial?</h1></div><section className="store-container contact-main"><h2>Converse com a PersonalizArte</h2><p>Quer tirar uma dúvida, pedir um orçamento ou contar sua ideia? Fale com a gente pelo WhatsApp para combinar a personalização, os prazos e os detalhes do seu pedido.</p><a className="footer-contact" href={chatLink} target="_blank" rel="noopener noreferrer"><MessageCircle size={20}/>(12) 99113-0311</a><WhatsApp>Iniciar conversa</WhatsApp><p className="mt-6">Tábuas e copos térmicos personalizados para pessoas e empresas.</p></section></>}
-  </main><Footer/>
-  <Button asChild variant="whatsapp" size="icon" className="floating-whatsapp"><a href={chatLink} aria-label="Conversar no WhatsApp" title="Conversar no WhatsApp" target="_blank" rel="noopener noreferrer"><MessageCircle/></a></Button>
-  <Dialog open={selected!==null} onOpenChange={open=>{if(!open)setSelected(null);}}><DialogContent className="product-modal">{selected&&<><DialogTitle>{selected.name}</DialogTitle><DialogDescription>{selected.description}{selected.dimensions ? ` · ${selected.dimensions}`:''}</DialogDescription><div className="modal-price">{productPrice(selected.price)}</div><PersonalizationForm key={selected.id} product={selected} onAdd={addCustomized}/></>}</DialogContent></Dialog>
-  {toast&&<div role="status" className="toast-message"><Check size={17}/>{toast}</div>}
- </>;
+function CatalogSection({
+  page,
+  initialCategory,
+  initialSearch,
+}: {
+  page: Page;
+  initialCategory: string;
+  initialSearch: string;
+}) {
+  const { data: products } = useSuspenseQuery(catalogQuery);
+  const navigate = useNavigate();
+  const availableCategories = useMemo(
+    () => [...new Set(products.map((p) => p.category))],
+    [products],
+  );
+  const [search, setSearch] = useState(initialSearch);
+  const [sort, setSort] = useState<ProductSort>("featured");
+  useEffect(() => setSearch(initialSearch), [initialSearch]);
+  const category = initialCategory;
+  const list = useMemo(
+    () => sortProducts(filterProducts(search, category, products), sort),
+    [search, category, sort, products],
+  );
+  const applyCategory = (c: string) => {
+    void navigate({ to: "/catalogo", search: { categoria: c, busca: search.trim() || undefined } });
+  };
+  return (
+    <section className="store-section" id="catalogo">
+      <div className="store-container">
+        <div className="section-heading">
+          <div>
+            <h2>
+              {page === "catalog"
+                ? category === "Todos"
+                  ? "Nosso catálogo"
+                  : category
+                : "Encontre o seu presente"}
+            </h2>
+            <p>Uma ideia sua. Um toque nosso. Infinitas possibilidades.</p>
+          </div>
+          <span className="result-count">
+            {list.length} produto{list.length === 1 ? "" : "s"}
+          </span>
+        </div>
+        <div className="catalog-tools">
+          <div className="search-field">
+            <input
+              aria-label="Buscar no catálogo"
+              placeholder="Buscar por produto, presente ou inspiração..."
+              value={search}
+              maxLength={80}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <Search />
+          </div>
+          <select
+            aria-label="Ordenar produtos"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as ProductSort)}
+          >
+            <option value="featured">Ordenar: destaques</option>
+            <option value="lowest">Menor preço</option>
+            <option value="highest">Maior preço</option>
+            <option value="name">Nome: A a Z</option>
+          </select>
+        </div>
+        <div className="filter-tabs">
+          {["Todos", ...availableCategories].map((c) => (
+            <Button
+              variant="outline"
+              className={category === c ? "active" : ""}
+              size="sm"
+              key={c}
+              onClick={() => applyCategory(c)}
+            >
+              {c}
+            </Button>
+          ))}
+        </div>
+        {list.length ? (
+          <div className="product-grid">
+            {list.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-results">
+            <Search className="mx-auto text-muted-foreground" />
+            <h3 className="font-semibold mt-4">Nenhum produto encontrado</h3>
+            <p className="text-sm text-muted-foreground my-3">
+              Tente outra palavra ou explore uma nova categoria.
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSearch("");
+                applyCategory("Todos");
+              }}
+            >
+              Ver todos os produtos
+            </Button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Home() {
+  const { data: products } = useSuspenseQuery(catalogQuery);
+  const availableCategories = useMemo(
+    () => [...new Set(products.map((p) => p.category))],
+    [products],
+  );
+  const featured = products.filter((p) => p.featured);
+  return (
+    <>
+      <section className="hero">
+        <HeroPhoto src={hero} />
+        <div className="store-container hero-content">
+          <span className="eyebrow">
+            <Sparkles size={14} />
+            PersonalizArte · Presentes personalizados
+          </span>
+          <h1>
+            Presentes únicos.
+            <br />
+            Feitos <span>para você.</span>
+          </h1>
+          <p>
+            Escolha o produto, conte sua ideia por texto, áudio ou imagem de referência e pague com
+            PIX ou cartão.
+          </p>
+          <div className="hero-buttons">
+            <Button asChild size="store">
+              <Link to="/catalogo" search={{ categoria: "Todos" }}>
+                Explorar catálogo
+                <ArrowRight />
+              </Link>
+            </Button>
+            <WhatsAppButton outline>Fale com a gente</WhatsAppButton>
+          </div>
+          <div className="hero-brand">Para quem você ama. Para a sua empresa. Para você.</div>
+        </div>
+      </section>
+      <section className="benefits">
+        <div className="store-container benefit-grid">
+          {[
+            { Icon: Sparkles, title: "Feito do seu jeito", text: "Texto, áudio e referências" },
+            { Icon: QrCode, title: "PIX com aprovação na hora", text: "QR Code e copia e cola" },
+            { Icon: CreditCard, title: "Cartão de crédito", text: "Pagamento seguro Mercado Pago" },
+            {
+              Icon: PackageCheck,
+              title: "Acompanhe seu pedido",
+              text: "Status atualizado em tempo real",
+            },
+          ].map(({ Icon, title, text }) => (
+            <div className="benefit" key={title}>
+              <Icon />
+              <div>
+                <strong>{title}</strong>
+                <small>{text}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="store-section">
+        <div className="store-container">
+          <div className="section-heading">
+            <div>
+              <h2>O que vamos personalizar?</h2>
+              <p>Encontre a inspiração para o seu próximo presente.</p>
+            </div>
+            <Link className="section-link" to="/catalogo" search={{ categoria: "Todos" }}>
+              Ver todas as categorias
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="category-grid">
+            {availableCategories.map((c) => (
+              <Button asChild variant="category" key={c}>
+                <Link to="/catalogo" search={{ categoria: c }}>
+                  <SafeImage
+                    src={products.find((p) => p.category === c && p.image)?.image ?? fallbackImage}
+                    alt={c}
+                    className="category-image"
+                  />
+                  <span className="category-label">
+                    {c}
+                    <ArrowRight size={13} />
+                  </span>
+                </Link>
+              </Button>
+            ))}
+          </div>
+        </div>
+      </section>
+      {featured.length > 0 && (
+        <section className="featured-section">
+          <div className="store-container">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow mb-2">Os queridinhos da PersonalizArte</span>
+                <h2>Pequenos presentes, grandes sorrisos</h2>
+                <p>Uma seleção especial para se apaixonar.</p>
+              </div>
+              <Link className="section-link" to="/catalogo" search={{ categoria: "Todos" }}>
+                Ver todos os produtos
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="product-grid">
+              {featured.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+function CustomBand() {
+  return (
+    <section className="custom-band">
+      <div className="store-container custom-inner">
+        <div className="custom-title">
+          <Gift />
+          <div>
+            <h2>Tem uma ideia especial em mente?</h2>
+            <p>Conte para a gente. Vamos dar vida ao seu próximo presente.</p>
+          </div>
+        </div>
+        <WhatsAppButton>
+          Vamos criar juntos
+          <ArrowRight />
+        </WhatsAppButton>
+      </div>
+    </section>
+  );
+}
+
+export function Storefront({
+  page = "home",
+  initialCategory = "Todos",
+  initialSearch = "",
+}: {
+  page?: Page;
+  initialCategory?: string;
+  initialSearch?: string;
+}) {
+  return (
+    <StoreShell search={initialSearch}>
+      {page === "home" && <Home />}
+      {(page === "home" || page === "catalog") && (
+        <CatalogSection
+          page={page}
+          initialCategory={initialCategory}
+          initialSearch={initialSearch}
+        />
+      )}
+      {(page === "home" || page === "catalog") && <CustomBand />}
+      {page === "home" && <About />}
+      {page === "about" && (
+        <>
+          <div className="store-container content-heading">
+            <span className="eyebrow">Nossa essência</span>
+            <h1>Sobre a PersonalizArte</h1>
+            <p>Ideias que viram presentes. Presentes que viram lembranças.</p>
+          </div>
+          <About full />
+        </>
+      )}
+      {page === "contact" && (
+        <>
+          <div className="store-container content-heading">
+            <span className="eyebrow">Estamos por aqui</span>
+            <h1>Vamos criar algo especial?</h1>
+          </div>
+          <section className="store-container contact-main">
+            <h2>Converse com a PersonalizArte</h2>
+            <p>
+              Quer tirar uma dúvida, pedir um orçamento para empresas ou acompanhar um pedido? Fale
+              com a gente pelo WhatsApp para combinar a personalização, os prazos e os detalhes do
+              seu presente.
+            </p>
+            <a className="footer-contact" href={chatLink} target="_blank" rel="noopener noreferrer">
+              <MessageCircle size={20} />
+              (12) 99113-0311
+            </a>
+            <WhatsAppButton>Iniciar conversa</WhatsAppButton>
+            <p className="mt-6">Tábuas, copos e garrafas personalizados para pessoas e empresas.</p>
+          </section>
+        </>
+      )}
+    </StoreShell>
+  );
 }

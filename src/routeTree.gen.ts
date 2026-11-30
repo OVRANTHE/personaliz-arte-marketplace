@@ -11,13 +11,42 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CarrinhoRouteImport } from './routes/carrinho'
 import { Route as CatalogoRouteImport } from './routes/catalogo'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ClienteRouteImport } from './routes/cliente'
 import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as SobreRouteImport } from './routes/sobre'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminCategoriasRouteImport } from './routes/admin.categorias'
+import { Route as AdminConfiguracoesRouteImport } from './routes/admin.configuracoes'
+import { Route as AdminCuponsRouteImport } from './routes/admin.cupons'
+import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
+import { Route as AdminEstoqueRouteImport } from './routes/admin.estoque'
+import { Route as AdminRelatoriosRouteImport } from './routes/admin.relatorios'
+import { Route as AdminLoginRouteImport } from './routes/admin_.login'
+import { Route as ClienteIndexRouteImport } from './routes/cliente.index'
+import { Route as ClienteEnderecosRouteImport } from './routes/cliente.enderecos'
+import { Route as ClienteMinhaContaRouteImport } from './routes/cliente.minha-conta'
+import { Route as ClientePerfilRouteImport } from './routes/cliente.perfil'
+import { Route as ContaIndexRouteImport } from './routes/conta.index'
+import { Route as ContaSplatRouteImport } from './routes/conta.$'
+import { Route as PedidoIdRouteImport } from './routes/pedido.$id'
 import { Route as PersonalizacaoIdRouteImport } from './routes/personalizacao.$id'
+import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
+import { Route as AdminClientesIndexRouteImport } from './routes/admin.clientes.index'
+import { Route as AdminClientesIdRouteImport } from './routes/admin.clientes.$id'
+import { Route as AdminPedidosIndexRouteImport } from './routes/admin.pedidos.index'
+import { Route as AdminPedidosIdRouteImport } from './routes/admin.pedidos.$id'
+import { Route as AdminProdutosIndexRouteImport } from './routes/admin.produtos.index'
+import { Route as AdminProdutosIdRouteImport } from './routes/admin.produtos.$id'
+import { Route as ApiCronExpireOrdersRouteImport } from './routes/api/cron/expire-orders'
 import { Route as ApiPersonalizarteSyncRouteImport } from './routes/api/personalizarte/sync'
+import { Route as ApiWebhooksMercadopagoRouteImport } from './routes/api/webhooks/mercadopago'
+import { Route as ClienteComprovanteIdRouteImport } from './routes/cliente.comprovante.$id'
+import { Route as ClientePedidosIndexRouteImport } from './routes/cliente.pedidos.index'
+import { Route as ClientePedidosIdRouteImport } from './routes/cliente.pedidos.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,6 +58,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CarrinhoRoute = CarrinhoRouteImport.update({
+  id: '/carrinho',
+  path: '/carrinho',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CatalogoRoute = CatalogoRouteImport.update({
   id: '/catalogo',
   path: '/catalogo',
@@ -37,6 +71,11 @@ const CatalogoRoute = CatalogoRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClienteRoute = ClienteRouteImport.update({
+  id: '/cliente',
+  path: '/cliente',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContatoRoute = ContatoRouteImport.update({
@@ -54,9 +93,124 @@ const SobreRoute = SobreRouteImport.update({
   path: '/sobre',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCategoriasRoute = AdminCategoriasRouteImport.update({
+  id: '/categorias',
+  path: '/categorias',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCuponsRoute = AdminCuponsRouteImport.update({
+  id: '/cupons',
+  path: '/cupons',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDashboardRoute = AdminDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEstoqueRoute = AdminEstoqueRouteImport.update({
+  id: '/estoque',
+  path: '/estoque',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRelatoriosRoute = AdminRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin_/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClienteIndexRoute = ClienteIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteEnderecosRoute = ClienteEnderecosRouteImport.update({
+  id: '/enderecos',
+  path: '/enderecos',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteMinhaContaRoute = ClienteMinhaContaRouteImport.update({
+  id: '/minha-conta',
+  path: '/minha-conta',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClientePerfilRoute = ClientePerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ContaIndexRoute = ContaIndexRouteImport.update({
+  id: '/conta/',
+  path: '/conta/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContaSplatRoute = ContaSplatRouteImport.update({
+  id: '/conta/$',
+  path: '/conta/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PedidoIdRoute = PedidoIdRouteImport.update({
+  id: '/pedido/$id',
+  path: '/pedido/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PersonalizacaoIdRoute = PersonalizacaoIdRouteImport.update({
   id: '/personalizacao/$id',
   path: '/personalizacao/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
+  id: '/produto/$slug',
+  path: '/produto/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminClientesIndexRoute = AdminClientesIndexRouteImport.update({
+  id: '/clientes/',
+  path: '/clientes/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminClientesIdRoute = AdminClientesIdRouteImport.update({
+  id: '/clientes/$id',
+  path: '/clientes/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPedidosIndexRoute = AdminPedidosIndexRouteImport.update({
+  id: '/pedidos/',
+  path: '/pedidos/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPedidosIdRoute = AdminPedidosIdRouteImport.update({
+  id: '/pedidos/$id',
+  path: '/pedidos/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProdutosIndexRoute = AdminProdutosIndexRouteImport.update({
+  id: '/produtos/',
+  path: '/produtos/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProdutosIdRoute = AdminProdutosIdRouteImport.update({
+  id: '/produtos/$id',
+  path: '/produtos/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const ApiCronExpireOrdersRoute = ApiCronExpireOrdersRouteImport.update({
+  id: '/api/cron/expire-orders',
+  path: '/api/cron/expire-orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPersonalizarteSyncRoute = ApiPersonalizarteSyncRouteImport.update({
@@ -64,87 +218,286 @@ const ApiPersonalizarteSyncRoute = ApiPersonalizarteSyncRouteImport.update({
   path: '/api/personalizarte/sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebhooksMercadopagoRoute = ApiWebhooksMercadopagoRouteImport.update({
+  id: '/api/webhooks/mercadopago',
+  path: '/api/webhooks/mercadopago',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClienteComprovanteIdRoute = ClienteComprovanteIdRouteImport.update({
+  id: '/comprovante/$id',
+  path: '/comprovante/$id',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClientePedidosIndexRoute = ClientePedidosIndexRouteImport.update({
+  id: '/pedidos/',
+  path: '/pedidos/',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClientePedidosIdRoute = ClientePedidosIdRouteImport.update({
+  id: '/pedidos/$id',
+  path: '/pedidos/$id',
+  getParentRoute: () => ClienteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
   '/checkout': typeof CheckoutRoute
+  '/cliente': typeof ClienteRouteWithChildren
   '/contato': typeof ContatoRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
+  '/admin/categorias': typeof AdminCategoriasRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/estoque': typeof AdminEstoqueRoute
+  '/admin/relatorios': typeof AdminRelatoriosRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/cliente/enderecos': typeof ClienteEnderecosRoute
+  '/cliente/minha-conta': typeof ClienteMinhaContaRoute
+  '/cliente/perfil': typeof ClientePerfilRoute
+  '/conta/$': typeof ContaSplatRoute
+  '/pedido/$id': typeof PedidoIdRoute
   '/personalizacao/$id': typeof PersonalizacaoIdRoute
+  '/produto/$slug': typeof ProdutoSlugRoute
+  '/admin/': typeof AdminIndexRoute
+  '/cliente/': typeof ClienteIndexRoute
+  '/conta/': typeof ContaIndexRoute
+  '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/produtos/$id': typeof AdminProdutosIdRoute
+  '/api/cron/expire-orders': typeof ApiCronExpireOrdersRoute
   '/api/personalizarte/sync': typeof ApiPersonalizarteSyncRoute
+  '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
+  '/cliente/comprovante/$id': typeof ClienteComprovanteIdRoute
+  '/cliente/pedidos/$id': typeof ClientePedidosIdRoute
+  '/admin/clientes/': typeof AdminClientesIndexRoute
+  '/admin/pedidos/': typeof AdminPedidosIndexRoute
+  '/admin/produtos/': typeof AdminProdutosIndexRoute
+  '/cliente/pedidos/': typeof ClientePedidosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
   '/checkout': typeof CheckoutRoute
   '/contato': typeof ContatoRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
+  '/admin/categorias': typeof AdminCategoriasRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/estoque': typeof AdminEstoqueRoute
+  '/admin/relatorios': typeof AdminRelatoriosRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/cliente/enderecos': typeof ClienteEnderecosRoute
+  '/cliente/minha-conta': typeof ClienteMinhaContaRoute
+  '/cliente/perfil': typeof ClientePerfilRoute
+  '/conta/$': typeof ContaSplatRoute
+  '/pedido/$id': typeof PedidoIdRoute
   '/personalizacao/$id': typeof PersonalizacaoIdRoute
+  '/produto/$slug': typeof ProdutoSlugRoute
+  '/admin': typeof AdminIndexRoute
+  '/cliente': typeof ClienteIndexRoute
+  '/conta': typeof ContaIndexRoute
+  '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/produtos/$id': typeof AdminProdutosIdRoute
+  '/api/cron/expire-orders': typeof ApiCronExpireOrdersRoute
   '/api/personalizarte/sync': typeof ApiPersonalizarteSyncRoute
+  '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
+  '/cliente/comprovante/$id': typeof ClienteComprovanteIdRoute
+  '/cliente/pedidos/$id': typeof ClientePedidosIdRoute
+  '/admin/clientes': typeof AdminClientesIndexRoute
+  '/admin/pedidos': typeof AdminPedidosIndexRoute
+  '/admin/produtos': typeof AdminProdutosIndexRoute
+  '/cliente/pedidos': typeof ClientePedidosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
   '/checkout': typeof CheckoutRoute
+  '/cliente': typeof ClienteRouteWithChildren
   '/contato': typeof ContatoRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
+  '/admin/categorias': typeof AdminCategoriasRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/estoque': typeof AdminEstoqueRoute
+  '/admin/relatorios': typeof AdminRelatoriosRoute
+  '/admin_/login': typeof AdminLoginRoute
+  '/cliente/enderecos': typeof ClienteEnderecosRoute
+  '/cliente/minha-conta': typeof ClienteMinhaContaRoute
+  '/cliente/perfil': typeof ClientePerfilRoute
+  '/conta/$': typeof ContaSplatRoute
+  '/pedido/$id': typeof PedidoIdRoute
   '/personalizacao/$id': typeof PersonalizacaoIdRoute
+  '/produto/$slug': typeof ProdutoSlugRoute
+  '/admin/': typeof AdminIndexRoute
+  '/cliente/': typeof ClienteIndexRoute
+  '/conta/': typeof ContaIndexRoute
+  '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/produtos/$id': typeof AdminProdutosIdRoute
+  '/api/cron/expire-orders': typeof ApiCronExpireOrdersRoute
   '/api/personalizarte/sync': typeof ApiPersonalizarteSyncRoute
+  '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
+  '/cliente/comprovante/$id': typeof ClienteComprovanteIdRoute
+  '/cliente/pedidos/$id': typeof ClientePedidosIdRoute
+  '/admin/clientes/': typeof AdminClientesIndexRoute
+  '/admin/pedidos/': typeof AdminPedidosIndexRoute
+  '/admin/produtos/': typeof AdminProdutosIndexRoute
+  '/cliente/pedidos/': typeof ClientePedidosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/admin'
+    | '/carrinho'
     | '/catalogo'
     | '/checkout'
+    | '/cliente'
     | '/contato'
     | '/redefinir-senha'
     | '/sobre'
+    | '/admin/categorias'
+    | '/admin/configuracoes'
+    | '/admin/cupons'
+    | '/admin/dashboard'
+    | '/admin/estoque'
+    | '/admin/relatorios'
+    | '/admin/login'
+    | '/cliente/enderecos'
+    | '/cliente/minha-conta'
+    | '/cliente/perfil'
+    | '/conta/$'
+    | '/pedido/$id'
     | '/personalizacao/$id'
+    | '/produto/$slug'
+    | '/admin/'
+    | '/cliente/'
+    | '/conta/'
+    | '/admin/clientes/$id'
+    | '/admin/pedidos/$id'
+    | '/admin/produtos/$id'
+    | '/api/cron/expire-orders'
     | '/api/personalizarte/sync'
+    | '/api/webhooks/mercadopago'
+    | '/cliente/comprovante/$id'
+    | '/cliente/pedidos/$id'
+    | '/admin/clientes/'
+    | '/admin/pedidos/'
+    | '/admin/produtos/'
+    | '/cliente/pedidos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
+    | '/carrinho'
     | '/catalogo'
     | '/checkout'
     | '/contato'
     | '/redefinir-senha'
     | '/sobre'
+    | '/admin/categorias'
+    | '/admin/configuracoes'
+    | '/admin/cupons'
+    | '/admin/dashboard'
+    | '/admin/estoque'
+    | '/admin/relatorios'
+    | '/admin/login'
+    | '/cliente/enderecos'
+    | '/cliente/minha-conta'
+    | '/cliente/perfil'
+    | '/conta/$'
+    | '/pedido/$id'
     | '/personalizacao/$id'
+    | '/produto/$slug'
+    | '/admin'
+    | '/cliente'
+    | '/conta'
+    | '/admin/clientes/$id'
+    | '/admin/pedidos/$id'
+    | '/admin/produtos/$id'
+    | '/api/cron/expire-orders'
     | '/api/personalizarte/sync'
+    | '/api/webhooks/mercadopago'
+    | '/cliente/comprovante/$id'
+    | '/cliente/pedidos/$id'
+    | '/admin/clientes'
+    | '/admin/pedidos'
+    | '/admin/produtos'
+    | '/cliente/pedidos'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/carrinho'
     | '/catalogo'
     | '/checkout'
+    | '/cliente'
     | '/contato'
     | '/redefinir-senha'
     | '/sobre'
+    | '/admin/categorias'
+    | '/admin/configuracoes'
+    | '/admin/cupons'
+    | '/admin/dashboard'
+    | '/admin/estoque'
+    | '/admin/relatorios'
+    | '/admin_/login'
+    | '/cliente/enderecos'
+    | '/cliente/minha-conta'
+    | '/cliente/perfil'
+    | '/conta/$'
+    | '/pedido/$id'
     | '/personalizacao/$id'
+    | '/produto/$slug'
+    | '/admin/'
+    | '/cliente/'
+    | '/conta/'
+    | '/admin/clientes/$id'
+    | '/admin/pedidos/$id'
+    | '/admin/produtos/$id'
+    | '/api/cron/expire-orders'
     | '/api/personalizarte/sync'
+    | '/api/webhooks/mercadopago'
+    | '/cliente/comprovante/$id'
+    | '/cliente/pedidos/$id'
+    | '/admin/clientes/'
+    | '/admin/pedidos/'
+    | '/admin/produtos/'
+    | '/cliente/pedidos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
+  CarrinhoRoute: typeof CarrinhoRoute
   CatalogoRoute: typeof CatalogoRoute
   CheckoutRoute: typeof CheckoutRoute
+  ClienteRoute: typeof ClienteRouteWithChildren
   ContatoRoute: typeof ContatoRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   SobreRoute: typeof SobreRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  ContaSplatRoute: typeof ContaSplatRoute
+  PedidoIdRoute: typeof PedidoIdRoute
   PersonalizacaoIdRoute: typeof PersonalizacaoIdRoute
+  ProdutoSlugRoute: typeof ProdutoSlugRoute
+  ContaIndexRoute: typeof ContaIndexRoute
+  ApiCronExpireOrdersRoute: typeof ApiCronExpireOrdersRoute
   ApiPersonalizarteSyncRoute: typeof ApiPersonalizarteSyncRoute
+  ApiWebhooksMercadopagoRoute: typeof ApiWebhooksMercadopagoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -163,6 +516,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/carrinho': {
+      id: '/carrinho'
+      path: '/carrinho'
+      fullPath: '/carrinho'
+      preLoaderRoute: typeof CarrinhoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/catalogo': {
       id: '/catalogo'
       path: '/catalogo'
@@ -175,6 +535,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cliente': {
+      id: '/cliente'
+      path: '/cliente'
+      fullPath: '/cliente'
+      preLoaderRoute: typeof ClienteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contato': {
@@ -198,11 +565,172 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SobreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/categorias': {
+      id: '/admin/categorias'
+      path: '/categorias'
+      fullPath: '/admin/categorias'
+      preLoaderRoute: typeof AdminCategoriasRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/configuracoes': {
+      id: '/admin/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/admin/configuracoes'
+      preLoaderRoute: typeof AdminConfiguracoesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cupons': {
+      id: '/admin/cupons'
+      path: '/cupons'
+      fullPath: '/admin/cupons'
+      preLoaderRoute: typeof AdminCuponsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/dashboard': {
+      id: '/admin/dashboard'
+      path: '/dashboard'
+      fullPath: '/admin/dashboard'
+      preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/estoque': {
+      id: '/admin/estoque'
+      path: '/estoque'
+      fullPath: '/admin/estoque'
+      preLoaderRoute: typeof AdminEstoqueRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/relatorios': {
+      id: '/admin/relatorios'
+      path: '/relatorios'
+      fullPath: '/admin/relatorios'
+      preLoaderRoute: typeof AdminRelatoriosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin_/login': {
+      id: '/admin_/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cliente/': {
+      id: '/cliente/'
+      path: '/'
+      fullPath: '/cliente/'
+      preLoaderRoute: typeof ClienteIndexRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/enderecos': {
+      id: '/cliente/enderecos'
+      path: '/enderecos'
+      fullPath: '/cliente/enderecos'
+      preLoaderRoute: typeof ClienteEnderecosRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/minha-conta': {
+      id: '/cliente/minha-conta'
+      path: '/minha-conta'
+      fullPath: '/cliente/minha-conta'
+      preLoaderRoute: typeof ClienteMinhaContaRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/perfil': {
+      id: '/cliente/perfil'
+      path: '/perfil'
+      fullPath: '/cliente/perfil'
+      preLoaderRoute: typeof ClientePerfilRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/conta/': {
+      id: '/conta/'
+      path: '/conta'
+      fullPath: '/conta/'
+      preLoaderRoute: typeof ContaIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conta/$': {
+      id: '/conta/$'
+      path: '/conta/$'
+      fullPath: '/conta/$'
+      preLoaderRoute: typeof ContaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pedido/$id': {
+      id: '/pedido/$id'
+      path: '/pedido/$id'
+      fullPath: '/pedido/$id'
+      preLoaderRoute: typeof PedidoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/personalizacao/$id': {
       id: '/personalizacao/$id'
       path: '/personalizacao/$id'
       fullPath: '/personalizacao/$id'
       preLoaderRoute: typeof PersonalizacaoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/produto/$slug': {
+      id: '/produto/$slug'
+      path: '/produto/$slug'
+      fullPath: '/produto/$slug'
+      preLoaderRoute: typeof ProdutoSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/clientes/': {
+      id: '/admin/clientes/'
+      path: '/clientes'
+      fullPath: '/admin/clientes/'
+      preLoaderRoute: typeof AdminClientesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/clientes/$id': {
+      id: '/admin/clientes/$id'
+      path: '/clientes/$id'
+      fullPath: '/admin/clientes/$id'
+      preLoaderRoute: typeof AdminClientesIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pedidos/': {
+      id: '/admin/pedidos/'
+      path: '/pedidos'
+      fullPath: '/admin/pedidos/'
+      preLoaderRoute: typeof AdminPedidosIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pedidos/$id': {
+      id: '/admin/pedidos/$id'
+      path: '/pedidos/$id'
+      fullPath: '/admin/pedidos/$id'
+      preLoaderRoute: typeof AdminPedidosIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/produtos/': {
+      id: '/admin/produtos/'
+      path: '/produtos'
+      fullPath: '/admin/produtos/'
+      preLoaderRoute: typeof AdminProdutosIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/produtos/$id': {
+      id: '/admin/produtos/$id'
+      path: '/produtos/$id'
+      fullPath: '/admin/produtos/$id'
+      preLoaderRoute: typeof AdminProdutosIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/api/cron/expire-orders': {
+      id: '/api/cron/expire-orders'
+      path: '/api/cron/expire-orders'
+      fullPath: '/api/cron/expire-orders'
+      preLoaderRoute: typeof ApiCronExpireOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/personalizarte/sync': {
@@ -212,19 +740,113 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPersonalizarteSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/webhooks/mercadopago': {
+      id: '/api/webhooks/mercadopago'
+      path: '/api/webhooks/mercadopago'
+      fullPath: '/api/webhooks/mercadopago'
+      preLoaderRoute: typeof ApiWebhooksMercadopagoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cliente/comprovante/$id': {
+      id: '/cliente/comprovante/$id'
+      path: '/comprovante/$id'
+      fullPath: '/cliente/comprovante/$id'
+      preLoaderRoute: typeof ClienteComprovanteIdRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/pedidos/': {
+      id: '/cliente/pedidos/'
+      path: '/pedidos'
+      fullPath: '/cliente/pedidos/'
+      preLoaderRoute: typeof ClientePedidosIndexRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/pedidos/$id': {
+      id: '/cliente/pedidos/$id'
+      path: '/pedidos/$id'
+      fullPath: '/cliente/pedidos/$id'
+      preLoaderRoute: typeof ClientePedidosIdRouteImport
+      parentRoute: typeof ClienteRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminCategoriasRoute: typeof AdminCategoriasRoute
+  AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
+  AdminCuponsRoute: typeof AdminCuponsRoute
+  AdminDashboardRoute: typeof AdminDashboardRoute
+  AdminEstoqueRoute: typeof AdminEstoqueRoute
+  AdminRelatoriosRoute: typeof AdminRelatoriosRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminClientesIdRoute: typeof AdminClientesIdRoute
+  AdminPedidosIdRoute: typeof AdminPedidosIdRoute
+  AdminProdutosIdRoute: typeof AdminProdutosIdRoute
+  AdminClientesIndexRoute: typeof AdminClientesIndexRoute
+  AdminPedidosIndexRoute: typeof AdminPedidosIndexRoute
+  AdminProdutosIndexRoute: typeof AdminProdutosIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminCategoriasRoute: AdminCategoriasRoute,
+  AdminConfiguracoesRoute: AdminConfiguracoesRoute,
+  AdminCuponsRoute: AdminCuponsRoute,
+  AdminDashboardRoute: AdminDashboardRoute,
+  AdminEstoqueRoute: AdminEstoqueRoute,
+  AdminRelatoriosRoute: AdminRelatoriosRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminClientesIdRoute: AdminClientesIdRoute,
+  AdminPedidosIdRoute: AdminPedidosIdRoute,
+  AdminProdutosIdRoute: AdminProdutosIdRoute,
+  AdminClientesIndexRoute: AdminClientesIndexRoute,
+  AdminPedidosIndexRoute: AdminPedidosIndexRoute,
+  AdminProdutosIndexRoute: AdminProdutosIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface ClienteRouteChildren {
+  ClienteEnderecosRoute: typeof ClienteEnderecosRoute
+  ClienteMinhaContaRoute: typeof ClienteMinhaContaRoute
+  ClientePerfilRoute: typeof ClientePerfilRoute
+  ClienteIndexRoute: typeof ClienteIndexRoute
+  ClienteComprovanteIdRoute: typeof ClienteComprovanteIdRoute
+  ClientePedidosIdRoute: typeof ClientePedidosIdRoute
+  ClientePedidosIndexRoute: typeof ClientePedidosIndexRoute
+}
+
+const ClienteRouteChildren: ClienteRouteChildren = {
+  ClienteEnderecosRoute: ClienteEnderecosRoute,
+  ClienteMinhaContaRoute: ClienteMinhaContaRoute,
+  ClientePerfilRoute: ClientePerfilRoute,
+  ClienteIndexRoute: ClienteIndexRoute,
+  ClienteComprovanteIdRoute: ClienteComprovanteIdRoute,
+  ClientePedidosIdRoute: ClientePedidosIdRoute,
+  ClientePedidosIndexRoute: ClientePedidosIndexRoute,
+}
+
+const ClienteRouteWithChildren =
+  ClienteRoute._addFileChildren(ClienteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
+  CarrinhoRoute: CarrinhoRoute,
   CatalogoRoute: CatalogoRoute,
   CheckoutRoute: CheckoutRoute,
+  ClienteRoute: ClienteRouteWithChildren,
   ContatoRoute: ContatoRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   SobreRoute: SobreRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  ContaSplatRoute: ContaSplatRoute,
+  PedidoIdRoute: PedidoIdRoute,
   PersonalizacaoIdRoute: PersonalizacaoIdRoute,
+  ProdutoSlugRoute: ProdutoSlugRoute,
+  ContaIndexRoute: ContaIndexRoute,
+  ApiCronExpireOrdersRoute: ApiCronExpireOrdersRoute,
   ApiPersonalizarteSyncRoute: ApiPersonalizarteSyncRoute,
+  ApiWebhooksMercadopagoRoute: ApiWebhooksMercadopagoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

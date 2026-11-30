@@ -49,6 +49,11 @@ interface CreatedOrder {
   items: Array<{ sku: string; name: string; quantity: number; unitPrice: number }>;
 }
 
+// Valores fictícios usados apenas na simulação de checkout.
+const DEMO_UNIT_PRICE = 25;
+const DEMO_SHIPPING = 19.9;
+const demoPrice = (price: number | null) => price ?? DEMO_UNIT_PRICE;
+
 export function CheckoutPage() {
   const queryClient = useQueryClient();
   const { data: products } = useSuspenseQuery(catalogQuery);
@@ -129,19 +134,13 @@ export function CheckoutPage() {
     });
   }, [cart, products]);
 
-  // Validar se há itens sob consulta (sem SKU ou sem preço)
-  const unpricedProduct = useMemo(() => {
-    return cartWithProducts.find(({ product }) => !product.sku || product.price === null);
-  }, [cartWithProducts]);
-
   const subtotal = useMemo(() => {
     return cartWithProducts.reduce(
-      (sum, { item, product }) => sum + (product.price ?? 0) * item.quantity,
+      (sum, { item, product }) => sum + demoPrice(product.price) * item.quantity,
       0,
     );
   }, [cartWithProducts]);
 
-  const DEMO_SHIPPING = 19.9;
   const total = Number((subtotal + DEMO_SHIPPING).toFixed(2));
 
   // Criar Pedido
@@ -151,13 +150,6 @@ export function CheckoutPage() {
 
     if (cartWithProducts.length === 0) {
       setErrorMessage("Seu carrinho está vazio.");
-      return;
-    }
-
-    if (unpricedProduct) {
-      setErrorMessage(
-        `O produto "${unpricedProduct.product.name}" está sob consulta e não pode ser incluído no pagamento online.`,
-      );
       return;
     }
 
@@ -351,7 +343,7 @@ export function CheckoutPage() {
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label htmlFor="phone">Telefone / WhatsApp *</Label>
+                            <Label htmlFor="phone">Telefone *</Label>
                             <Input
                               id="phone"
                               required
@@ -526,11 +518,11 @@ export function CheckoutPage() {
                                 </p>
                               )}
                               <p className="text-xs text-muted-foreground">
-                                Qtd: {item.quantity} · {money(product.price ?? 0)} cada
+                                Qtd: {item.quantity} · {money(demoPrice(product.price))} cada
                               </p>
                             </div>
                             <span className="font-semibold tabular-nums text-sm">
-                              {money((product.price ?? 0) * item.quantity)}
+                              {money(demoPrice(product.price) * item.quantity)}
                             </span>
                           </div>
                         ))}
