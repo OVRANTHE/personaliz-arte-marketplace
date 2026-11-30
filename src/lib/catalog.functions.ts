@@ -199,23 +199,29 @@ export const getProduct = createServerFn({ method: "GET" })
     z.object({ slug: z.string().trim().min(1).max(120) }).parse(input),
   )
   .handler(async ({ data }): Promise<Product | null> => {
+    // Mesmo critério da vitrine: quando a listagem usa o catálogo de
+    // contingência, os links dos cards apontam para os slugs dele. Sem esta
+    // busca, "Personalizar e comprar" abria uma página 404.
+    const slug = data.slug.toLowerCase();
+    const fromFallback = () =>
+      fallbackProducts.find(
+        (p) => p.slug === slug || String(p.id) === slug || `produto-${p.id}` === slug,
+      ) ?? null;
     try {
       const client = publicCatalogClient();
-      const numericId = /^\d+$/.test(data.slug) ? Number(data.slug) : null;
+      const numericId = /^\d+$/.test(slug) ? Number(slug) : null;
       const query = client.from("products").select("*").eq("published", true);
       const { data: row, error } =
         numericId !== null
           ? await query.eq("id", numericId).maybeSingle()
-          : await query.eq("slug", data.slug.toLowerCase()).maybeSingle();
+          : await query.eq("slug", slug).maybeSingle();
       if (error) throw error;
-      if (!row) return null;
+      if (!row) return fromFallback();
       const [product] = await hydrateProducts([row], client);
-      return product ?? null;
+      return product ?? fromFallback();
     } catch (error) {
       console.error("[catálogo] Produto indisponível no banco; usando contingência.", error);
-      return (
-        fallbackProducts.find((p) => p.slug === data.slug || String(p.id) === data.slug) ?? null
-      );
+      return fromFallback();
     }
   });
 
@@ -239,14 +245,16 @@ export const savePersonalization = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { details, audio, references } = data;
     const client = publicCatalogClient();
+    // select("*"): bancos ainda sem a coluna allows_personalization (migrations
+    // antigas) não podem derrubar a compra; ausente = aceita personalização.
     const product = await client
       .from("products")
-      .select("id,name,image,image_path,allows_personalization")
+      .select("*")
       .eq("id", details.productId)
       .eq("published", true)
-      .single();
+      .maybeSingle();
     if (product.error || !product.data) throw new Error("Esse produto não está disponível.");
-    if (!product.data.allows_personalization)
+    if ((product.data as { allows_personalization?: boolean }).allows_personalization === false)
       throw new Error("Este produto não aceita personalização.");
     // Escrita pública deliberada: aceita somente uma personalização limitada para
     // um produto publicado. Nenhum caminho de arquivo é controlado pelo visitante.
@@ -350,3 +358,24 @@ export const readPersonalization = createServerFn({ method: "GET" })
         .filter((r) => r.url),
     };
   });
+
+/**
+ * Informações públicas da loja exibidas na página do produto. O prazo de
+ * produção vem da configuração (store_settings); null quando não configurado,
+ * para nunca mostrar um prazo inventado.
+ */
+export const getStoreInfo = createServerFn({ method: "GET" }).handler(
+  async (): Promise<{ productionDays: number | null }> => {
+    try {
+      const { data, error } = await publicCatalogClient()
+        .from("store_settings")
+        .select("production_days")
+        .limit(1)
+        .maybeSingle();
+      if (error || !data) return { productionDays: null };
+      return { productionDays: data.production_days };
+    } catch {
+      return { productionDays: null };
+    }
+  },
+);

@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { catalogQuery } from "@/lib/catalog-query";
+import { track } from "@/lib/analytics";
 import { cartItemSchema, type CartItem, money } from "@/lib/catalog";
 import {
   createStoreOrder,
@@ -84,6 +85,11 @@ export function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Funil do BI: início de checkout (uma vez por sessão).
+  useEffect(() => {
+    track("checkout_start");
+  }, []);
 
   // Carregar carrinho e último pedido de storage
   useEffect(() => {

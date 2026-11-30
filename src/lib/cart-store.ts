@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { addCartItem, cartItemSchema, type CartItem } from "./catalog";
+import { track } from "./analytics";
 
 // Carrinho compartilhado entre vitrine, página de produto, carrinho e checkout.
 // Persiste no navegador (mesmas chaves da versão anterior, para não perder
@@ -91,6 +92,7 @@ export const cartActions = {
     if (items.length > MAX_LINES)
       throw new Error(`O carrinho aceita até ${MAX_LINES} itens diferentes.`);
     setState({ items, note: current.note });
+    track("add_to_cart", { productId: item.productId });
   },
   setQuantity(index: number, quantity: number) {
     const current = getSnapshot();

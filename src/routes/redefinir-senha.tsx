@@ -54,7 +54,7 @@ function Reset() {
           </label>
           <Button disabled={busy}>Salvar nova senha</Button>
           <p role="status">{message}</p>
-          <Link to="/admin">Voltar à administração</Link>
+          <Link to="/cliente/minha-conta">Voltar à minha conta</Link>
         </form>
       </section>
     </main>

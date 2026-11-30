@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShoppingBag } from "lucide-react";
 
 /** Imagem com estado de "foto indisponível" quando a URL falta ou falha. */
@@ -18,7 +18,13 @@ export function SafeImage({
   height?: number;
 }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    // Uma foto que falhou antes da hidratação não dispara onError no React:
+    // confere o estado real do <img> ao montar.
+    const img = ref.current;
+    setFailed(!!img && img.complete && img.naturalWidth === 0);
+  }, [src]);
   if (!src || failed) {
     return (
       <div className={`photo-unavailable ${className ?? ""}`}>
@@ -29,6 +35,7 @@ export function SafeImage({
   }
   return (
     <img
+      ref={ref}
       src={src}
       alt={alt}
       className={className}

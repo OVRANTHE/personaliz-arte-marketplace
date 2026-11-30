@@ -34,7 +34,33 @@ export const audioTypes = [
   "audio/mpeg",
   "audio/wav",
   "audio/x-wav",
+  "audio/wave",
+  "audio/vnd.wave",
+  "audio/x-m4a",
+  "audio/m4a",
+  "audio/aac",
 ];
+
+const audioByExtension: Record<string, string> = {
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  webm: "audio/webm",
+};
+
+/** Alguns navegadores enviam .m4a/.wav sem tipo: completa pelo nome do arquivo. */
+export function withAudioType(file: File): File {
+  if (file.type) return file;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const type = audioByExtension[ext];
+  return type ? new File([file], file.name, { type, lastModified: file.lastModified }) : file;
+}
+
+export const AUDIO_ACCEPT =
+  "audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm";
 
 export function validateMedia(file: File, kind: "photo" | "audio" | "reference") {
   const isAudio = kind === "audio";
@@ -51,7 +77,7 @@ export function validateMedia(file: File, kind: "photo" | "audio" | "reference")
   if (!allowed.includes(file.type.split(";")[0] ?? ""))
     throw new Error(
       isAudio
-        ? "Use áudio WebM, OGG, MP4, MP3 ou WAV."
+        ? "Use áudio MP3, WAV, OGG, M4A ou WebM."
         : kind === "reference"
           ? "Envie imagens JPG, PNG, WebP ou arquivos PDF."
           : "Use uma imagem JPG, PNG ou WebP.",

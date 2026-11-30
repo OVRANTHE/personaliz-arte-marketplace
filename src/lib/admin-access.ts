@@ -2,11 +2,7 @@ import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { publicCatalogClient } from "./catalog.server";
-import { localAdminFromRequest } from "./local-admin-auth.server";
-
-// ID estável apenas para o modo local; nenhuma permissão do banco depende dele.
-const LOCAL_ADMIN_ID = "00000000-0000-0000-0000-000000000001";
+import { ADMIN_AUTH_HEADER, adminAccessToken } from "./admin-auth-client";
 
 function authenticatedClient(token: string) {
   const url = process.env["SUPABASE_URL"];
@@ -32,39 +28,24 @@ function authenticatedClient(token: string) {
 }
 
 /**
- * Aceita o login local por cookie e, na ausência dele, mantém o caminho
- * original com token do Supabase para administradores já provisionados.
+ * Autenticação do painel. No navegador, anexa o token da sessão do PAINEL
+ * (nunca o da área do cliente). No servidor, valida esse token e entrega um
+ * cliente Supabase com ele, para que a RLS (has_role) continue valendo.
  */
-export const adminAccess = createMiddleware({ type: "function" }).server(async ({ next }) => {
-  const localAdminEmail = localAdminFromRequest();
-  if (localAdminEmail) {
-    const claims: Record<string, unknown> = { email: localAdminEmail, sub: LOCAL_ADMIN_ID };
-    return next({
-      context: {
-        supabase: publicCatalogClient(),
-        userId: LOCAL_ADMIN_ID,
-        claims,
-        localAdminEmail: localAdminEmail as string | null,
-      },
-    });
-  }
+export const adminAccess = createMiddleware({ type: "function" })
+  .client(async ({ next }) => {
+    const token = await adminAccessToken();
+    return next({ headers: token ? { [ADMIN_AUTH_HEADER]: `Bearer ${token}` } : {} });
+  })
+  .server(async ({ next }) => {
+    const header = getRequest()?.headers.get(ADMIN_AUTH_HEADER) ?? "";
+    const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+    if (token.split(".").length !== 3) throw new Error("Entre na administração para continuar.");
 
-  const request = getRequest();
-  const header = request?.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (token.split(".").length !== 3) throw new Error("Entre na administração para continuar.");
+    const supabase = authenticatedClient(token);
+    const { data, error } = await supabase.auth.getClaims(token);
+    if (error || !data?.claims?.sub) throw new Error("Sessão inválida. Entre novamente.");
 
-  const supabase = authenticatedClient(token);
-  const { data, error } = await supabase.auth.getClaims(token);
-  if (error || !data?.claims?.sub) throw new Error("Sessão inválida. Entre novamente.");
-
-  const claims: Record<string, unknown> = { ...data.claims };
-  return next({
-    context: {
-      supabase,
-      userId: data.claims.sub,
-      claims,
-      localAdminEmail: null as string | null,
-    },
+    const claims: Record<string, unknown> = { ...data.claims };
+    return next({ context: { supabase, userId: data.claims.sub, claims } });
   });
-});

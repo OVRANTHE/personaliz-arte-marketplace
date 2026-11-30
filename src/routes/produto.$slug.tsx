@@ -1,14 +1,15 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, CreditCard, PackageCheck, QrCode, Ruler } from "lucide-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { Check, ChevronRight, Clock, CreditCard, PackageCheck, QrCode, Ruler } from "lucide-react";
 import { toast } from "sonner";
 import { StoreShell } from "@/components/store/store-shell";
 import { ProductCard } from "@/components/store/product-card";
 import { ProductGallery } from "@/components/store/product-gallery";
 import { PersonalizationForm, type AddMode } from "@/components/personalization";
-import { catalogQuery, productQuery } from "@/lib/catalog-query";
+import { catalogQuery, productQuery, storeInfoQuery } from "@/lib/catalog-query";
 import { cartActions } from "@/lib/cart-store";
+import { track } from "@/lib/analytics";
 import { money, productPrice, stockLabel, type CartItem } from "@/lib/catalog";
 
 export const Route = createFileRoute("/produto/$slug")({
@@ -54,10 +55,16 @@ function ProductPage() {
   const navigate = useNavigate();
   const { data: product } = useSuspenseQuery(productQuery(slug));
   const { data: products } = useSuspenseQuery(catalogQuery);
+  const storeInfo = useQuery(storeInfoQuery);
+  const productionDays = storeInfo.data?.productionDays ?? null;
   const images = useMemo(
     () => (product ? [product.image, ...(product.gallery ?? [])].filter(Boolean) : []),
     [product],
   );
+  const productId = product?.id ?? null;
+  useEffect(() => {
+    if (productId != null) track("product_view", { productId });
+  }, [productId]);
   if (!product) return null;
 
   const stock = stockLabel(product);
@@ -108,6 +115,12 @@ function ProductPage() {
               {product.price !== null && <span>no PIX ou cartão de crédito</span>}
             </div>
             <p className={`stock-pill stock-${stock.tone}`}>{stock.text}</p>
+            <p className="production-time">
+              <Clock size={15} aria-hidden="true" />
+              {productionDays != null
+                ? `Prazo de produção: até ${productionDays} dia(s) após a aprovação da arte`
+                : "Prazo de produção confirmado pela loja junto com a aprovação da arte"}
+            </p>
             <p className="product-detail-description">{product.description}</p>
             {(product.dimensions ||
               product.capacity ||

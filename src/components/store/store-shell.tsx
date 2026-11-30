@@ -62,7 +62,15 @@ export function WhatsAppButton({
 
 function useStoreCategories() {
   const { data: products = [] } = useQuery(catalogQuery);
-  return useMemo(() => [...new Set(products.map((p) => p.category))], [products]);
+  // O servidor renderiza o menu antes de o catálogo chegar; no navegador ele já
+  // pode estar em cache. Mostrar as categorias só após a montagem mantém o HTML
+  // idêntico na hidratação (evita o erro "Hydration failed").
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return useMemo(
+    () => (mounted ? [...new Set(products.map((p) => p.category))] : []),
+    [mounted, products],
+  );
 }
 
 function HeaderSearch({ initial = "" }: { initial?: string }) {

@@ -21,7 +21,14 @@ import {
   type PersonalizationPoint,
   type Product,
 } from "@/lib/catalog";
-import { MAX_REFERENCE_IMAGES, validateMedia } from "@/lib/product-schema";
+import {
+  AUDIO_ACCEPT,
+  MAX_REFERENCE_IMAGES,
+  validateMedia,
+  withAudioType,
+} from "@/lib/product-schema";
+
+const MAX_INSTRUCTIONS = 1500;
 import { savePersonalization } from "@/lib/catalog.functions";
 
 export function MarkedPhoto({
@@ -298,12 +305,20 @@ export function PersonalizationForm({
             2. Escreva sua ideia
             <textarea
               aria-label="Detalhes da personalização"
+              aria-describedby="personalization-counter"
               placeholder="Nome, frase, data, fonte, cores e detalhes da sua ideia"
               rows={3}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              maxLength={1500}
+              maxLength={MAX_INSTRUCTIONS}
             />
+            <span
+              id="personalization-counter"
+              className={`char-counter${instructions.length >= MAX_INSTRUCTIONS * 0.9 ? " is-near" : ""}`}
+              aria-live="polite"
+            >
+              {instructions.length}/{MAX_INSTRUCTIONS} caracteres
+            </span>
           </label>
           <div className="audio-panel">
             <strong>3. Prefere falar? Grave ou anexe um áudio</strong>
@@ -315,19 +330,26 @@ export function PersonalizationForm({
                 onClick={() => (recording ? recorder.current?.stop() : void startRecording())}
               >
                 {recording ? <Square /> : <Mic />}
-                {recording ? "Parar gravação" : starting ? "Acessando microfone…" : "Gravar áudio"}
+                {recording
+                  ? "Parar gravação"
+                  : starting
+                    ? "Acessando microfone…"
+                    : audio
+                      ? "Regravar áudio"
+                      : "Gravar áudio explicando"}
               </Button>
               <label className="audio-upload">
                 <Upload />
                 Anexar áudio
                 <input
                   type="file"
-                  aria-label="Anexar áudio"
-                  accept="audio/*,.webm"
+                  aria-label="Anexar áudio (MP3, WAV, OGG ou M4A)"
+                  accept={AUDIO_ACCEPT}
                   disabled={recording || !!busy || starting}
                   onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
+                    const picked = e.target.files?.[0];
+                    if (!picked) return;
+                    const file = withAudioType(picked);
                     try {
                       validateMedia(file, "audio");
                       setAudio(file);
@@ -345,9 +367,13 @@ export function PersonalizationForm({
                 Gravação em andamento
               </p>
             )}
+            <p className="photo-caption">
+              Grave pelo microfone ou anexe MP3, WAV, OGG ou M4A (até 10 MB). Ouça antes de
+              adicionar ao carrinho e regrave se quiser.
+            </p>
             {audioUrl && (
               <div className="audio-preview">
-                <audio controls src={audioUrl} aria-label="Ouvir mensagem de áudio" />
+                <audio controls src={audioUrl} aria-label="Ouvir o áudio antes de enviar" />
                 <Button
                   type="button"
                   variant="ghost"

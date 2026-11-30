@@ -19,11 +19,13 @@ import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAtendimentosRouteImport } from './routes/admin.atendimentos'
 import { Route as AdminCategoriasRouteImport } from './routes/admin.categorias'
 import { Route as AdminConfiguracoesRouteImport } from './routes/admin.configuracoes'
 import { Route as AdminCuponsRouteImport } from './routes/admin.cupons'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as AdminEstoqueRouteImport } from './routes/admin.estoque'
+import { Route as AdminKpisRouteImport } from './routes/admin.kpis'
 import { Route as AdminRelatoriosRouteImport } from './routes/admin.relatorios'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as ClienteIndexRouteImport } from './routes/cliente.index'
@@ -35,6 +37,8 @@ import { Route as ContaSplatRouteImport } from './routes/conta.$'
 import { Route as PedidoIdRouteImport } from './routes/pedido.$id'
 import { Route as PersonalizacaoIdRouteImport } from './routes/personalizacao.$id'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
+import { Route as AdminBiIndexRouteImport } from './routes/admin.bi.index'
+import { Route as AdminBiPainelRouteImport } from './routes/admin.bi.$painel'
 import { Route as AdminClientesIndexRouteImport } from './routes/admin.clientes.index'
 import { Route as AdminClientesIdRouteImport } from './routes/admin.clientes.$id'
 import { Route as AdminPedidosIndexRouteImport } from './routes/admin.pedidos.index'
@@ -98,6 +102,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAtendimentosRoute = AdminAtendimentosRouteImport.update({
+  id: '/atendimentos',
+  path: '/atendimentos',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCategoriasRoute = AdminCategoriasRouteImport.update({
   id: '/categorias',
   path: '/categorias',
@@ -121,6 +130,11 @@ const AdminDashboardRoute = AdminDashboardRouteImport.update({
 const AdminEstoqueRoute = AdminEstoqueRouteImport.update({
   id: '/estoque',
   path: '/estoque',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminKpisRoute = AdminKpisRouteImport.update({
+  id: '/kpis',
+  path: '/kpis',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminRelatoriosRoute = AdminRelatoriosRouteImport.update({
@@ -177,6 +191,16 @@ const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
   id: '/produto/$slug',
   path: '/produto/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminBiIndexRoute = AdminBiIndexRouteImport.update({
+  id: '/bi/',
+  path: '/bi/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBiPainelRoute = AdminBiPainelRouteImport.update({
+  id: '/bi/$painel',
+  path: '/bi/$painel',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminClientesIndexRoute = AdminClientesIndexRouteImport.update({
   id: '/clientes/',
@@ -249,11 +273,13 @@ export interface FileRoutesByFullPath {
   '/contato': typeof ContatoRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
+  '/admin/atendimentos': typeof AdminAtendimentosRoute
   '/admin/categorias': typeof AdminCategoriasRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/estoque': typeof AdminEstoqueRoute
+  '/admin/kpis': typeof AdminKpisRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/login': typeof AdminLoginRoute
   '/cliente/enderecos': typeof ClienteEnderecosRoute
@@ -266,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/cliente/': typeof ClienteIndexRoute
   '/conta/': typeof ContaIndexRoute
+  '/admin/bi/$painel': typeof AdminBiPainelRoute
   '/admin/clientes/$id': typeof AdminClientesIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
   '/admin/produtos/$id': typeof AdminProdutosIdRoute
@@ -274,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
   '/cliente/comprovante/$id': typeof ClienteComprovanteIdRoute
   '/cliente/pedidos/$id': typeof ClientePedidosIdRoute
+  '/admin/bi/': typeof AdminBiIndexRoute
   '/admin/clientes/': typeof AdminClientesIndexRoute
   '/admin/pedidos/': typeof AdminPedidosIndexRoute
   '/admin/produtos/': typeof AdminProdutosIndexRoute
@@ -287,11 +315,13 @@ export interface FileRoutesByTo {
   '/contato': typeof ContatoRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
+  '/admin/atendimentos': typeof AdminAtendimentosRoute
   '/admin/categorias': typeof AdminCategoriasRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/estoque': typeof AdminEstoqueRoute
+  '/admin/kpis': typeof AdminKpisRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/login': typeof AdminLoginRoute
   '/cliente/enderecos': typeof ClienteEnderecosRoute
@@ -304,6 +334,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/cliente': typeof ClienteIndexRoute
   '/conta': typeof ContaIndexRoute
+  '/admin/bi/$painel': typeof AdminBiPainelRoute
   '/admin/clientes/$id': typeof AdminClientesIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
   '/admin/produtos/$id': typeof AdminProdutosIdRoute
@@ -312,6 +343,7 @@ export interface FileRoutesByTo {
   '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
   '/cliente/comprovante/$id': typeof ClienteComprovanteIdRoute
   '/cliente/pedidos/$id': typeof ClientePedidosIdRoute
+  '/admin/bi': typeof AdminBiIndexRoute
   '/admin/clientes': typeof AdminClientesIndexRoute
   '/admin/pedidos': typeof AdminPedidosIndexRoute
   '/admin/produtos': typeof AdminProdutosIndexRoute
@@ -328,11 +360,13 @@ export interface FileRoutesById {
   '/contato': typeof ContatoRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sobre': typeof SobreRoute
+  '/admin/atendimentos': typeof AdminAtendimentosRoute
   '/admin/categorias': typeof AdminCategoriasRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/estoque': typeof AdminEstoqueRoute
+  '/admin/kpis': typeof AdminKpisRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin_/login': typeof AdminLoginRoute
   '/cliente/enderecos': typeof ClienteEnderecosRoute
@@ -345,6 +379,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/cliente/': typeof ClienteIndexRoute
   '/conta/': typeof ContaIndexRoute
+  '/admin/bi/$painel': typeof AdminBiPainelRoute
   '/admin/clientes/$id': typeof AdminClientesIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
   '/admin/produtos/$id': typeof AdminProdutosIdRoute
@@ -353,6 +388,7 @@ export interface FileRoutesById {
   '/api/webhooks/mercadopago': typeof ApiWebhooksMercadopagoRoute
   '/cliente/comprovante/$id': typeof ClienteComprovanteIdRoute
   '/cliente/pedidos/$id': typeof ClientePedidosIdRoute
+  '/admin/bi/': typeof AdminBiIndexRoute
   '/admin/clientes/': typeof AdminClientesIndexRoute
   '/admin/pedidos/': typeof AdminPedidosIndexRoute
   '/admin/produtos/': typeof AdminProdutosIndexRoute
@@ -370,11 +406,13 @@ export interface FileRouteTypes {
     | '/contato'
     | '/redefinir-senha'
     | '/sobre'
+    | '/admin/atendimentos'
     | '/admin/categorias'
     | '/admin/configuracoes'
     | '/admin/cupons'
     | '/admin/dashboard'
     | '/admin/estoque'
+    | '/admin/kpis'
     | '/admin/relatorios'
     | '/admin/login'
     | '/cliente/enderecos'
@@ -387,6 +425,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/cliente/'
     | '/conta/'
+    | '/admin/bi/$painel'
     | '/admin/clientes/$id'
     | '/admin/pedidos/$id'
     | '/admin/produtos/$id'
@@ -395,6 +434,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/mercadopago'
     | '/cliente/comprovante/$id'
     | '/cliente/pedidos/$id'
+    | '/admin/bi/'
     | '/admin/clientes/'
     | '/admin/pedidos/'
     | '/admin/produtos/'
@@ -408,11 +448,13 @@ export interface FileRouteTypes {
     | '/contato'
     | '/redefinir-senha'
     | '/sobre'
+    | '/admin/atendimentos'
     | '/admin/categorias'
     | '/admin/configuracoes'
     | '/admin/cupons'
     | '/admin/dashboard'
     | '/admin/estoque'
+    | '/admin/kpis'
     | '/admin/relatorios'
     | '/admin/login'
     | '/cliente/enderecos'
@@ -425,6 +467,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/cliente'
     | '/conta'
+    | '/admin/bi/$painel'
     | '/admin/clientes/$id'
     | '/admin/pedidos/$id'
     | '/admin/produtos/$id'
@@ -433,6 +476,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/mercadopago'
     | '/cliente/comprovante/$id'
     | '/cliente/pedidos/$id'
+    | '/admin/bi'
     | '/admin/clientes'
     | '/admin/pedidos'
     | '/admin/produtos'
@@ -448,11 +492,13 @@ export interface FileRouteTypes {
     | '/contato'
     | '/redefinir-senha'
     | '/sobre'
+    | '/admin/atendimentos'
     | '/admin/categorias'
     | '/admin/configuracoes'
     | '/admin/cupons'
     | '/admin/dashboard'
     | '/admin/estoque'
+    | '/admin/kpis'
     | '/admin/relatorios'
     | '/admin_/login'
     | '/cliente/enderecos'
@@ -465,6 +511,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/cliente/'
     | '/conta/'
+    | '/admin/bi/$painel'
     | '/admin/clientes/$id'
     | '/admin/pedidos/$id'
     | '/admin/produtos/$id'
@@ -473,6 +520,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/mercadopago'
     | '/cliente/comprovante/$id'
     | '/cliente/pedidos/$id'
+    | '/admin/bi/'
     | '/admin/clientes/'
     | '/admin/pedidos/'
     | '/admin/produtos/'
@@ -572,6 +620,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/atendimentos': {
+      id: '/admin/atendimentos'
+      path: '/atendimentos'
+      fullPath: '/admin/atendimentos'
+      preLoaderRoute: typeof AdminAtendimentosRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/categorias': {
       id: '/admin/categorias'
       path: '/categorias'
@@ -605,6 +660,13 @@ declare module '@tanstack/react-router' {
       path: '/estoque'
       fullPath: '/admin/estoque'
       preLoaderRoute: typeof AdminEstoqueRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/kpis': {
+      id: '/admin/kpis'
+      path: '/kpis'
+      fullPath: '/admin/kpis'
+      preLoaderRoute: typeof AdminKpisRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/relatorios': {
@@ -683,6 +745,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/produto/$slug'
       preLoaderRoute: typeof ProdutoSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/bi/': {
+      id: '/admin/bi/'
+      path: '/bi'
+      fullPath: '/admin/bi/'
+      preLoaderRoute: typeof AdminBiIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/bi/$painel': {
+      id: '/admin/bi/$painel'
+      path: '/bi/$painel'
+      fullPath: '/admin/bi/$painel'
+      preLoaderRoute: typeof AdminBiPainelRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/clientes/': {
       id: '/admin/clientes/'
@@ -772,32 +848,40 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminAtendimentosRoute: typeof AdminAtendimentosRoute
   AdminCategoriasRoute: typeof AdminCategoriasRoute
   AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
   AdminCuponsRoute: typeof AdminCuponsRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminEstoqueRoute: typeof AdminEstoqueRoute
+  AdminKpisRoute: typeof AdminKpisRoute
   AdminRelatoriosRoute: typeof AdminRelatoriosRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminBiPainelRoute: typeof AdminBiPainelRoute
   AdminClientesIdRoute: typeof AdminClientesIdRoute
   AdminPedidosIdRoute: typeof AdminPedidosIdRoute
   AdminProdutosIdRoute: typeof AdminProdutosIdRoute
+  AdminBiIndexRoute: typeof AdminBiIndexRoute
   AdminClientesIndexRoute: typeof AdminClientesIndexRoute
   AdminPedidosIndexRoute: typeof AdminPedidosIndexRoute
   AdminProdutosIndexRoute: typeof AdminProdutosIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAtendimentosRoute: AdminAtendimentosRoute,
   AdminCategoriasRoute: AdminCategoriasRoute,
   AdminConfiguracoesRoute: AdminConfiguracoesRoute,
   AdminCuponsRoute: AdminCuponsRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   AdminEstoqueRoute: AdminEstoqueRoute,
+  AdminKpisRoute: AdminKpisRoute,
   AdminRelatoriosRoute: AdminRelatoriosRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminBiPainelRoute: AdminBiPainelRoute,
   AdminClientesIdRoute: AdminClientesIdRoute,
   AdminPedidosIdRoute: AdminPedidosIdRoute,
   AdminProdutosIdRoute: AdminProdutosIdRoute,
+  AdminBiIndexRoute: AdminBiIndexRoute,
   AdminClientesIndexRoute: AdminClientesIndexRoute,
   AdminPedidosIndexRoute: AdminPedidosIndexRoute,
   AdminProdutosIndexRoute: AdminProdutosIndexRoute,

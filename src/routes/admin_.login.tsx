@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AdminLogin } from "@/components/admin-login";
 import { LoadingBlock } from "@/components/admin/admin-ui";
 import { adminSession } from "@/lib/admin.functions";
-import { clearLocalAdminCookie } from "@/lib/local-admin-auth";
+import { adminAuth, clearLegacyAdminCookie } from "@/lib/admin-auth-client";
 
 // Login exclusivo do painel. Fica fora do layout /admin (sufixo "_"), que
 // redireciona para cá quem não está autenticado. Depois de entrar, a permissão
@@ -83,7 +83,8 @@ function AdminLoginPage() {
             <Button
               variant="outline"
               onClick={() => {
-                clearLocalAdminCookie();
+                clearLegacyAdminCookie();
+                void adminAuth().auth.signOut().catch(() => undefined);
                 setState("form");
               }}
             >
