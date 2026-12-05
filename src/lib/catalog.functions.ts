@@ -29,11 +29,14 @@ async function hydrateProducts(
   const signed = await signStoragePaths(
     client,
     "product-photos",
-    rows.flatMap((r) => [r.image_path, ...r.gallery_paths]),
+    // gallery_paths pode vir nulo (ou ausente) em bancos antigos; sem esta
+    // proteção o catálogo inteiro caía na contingência e os links de produto
+    // passavam a dar 404.
+    rows.flatMap((r) => [r.image_path, ...(r.gallery_paths ?? [])]),
   );
   return rows.map((row) => {
     const image = row.image_path ? (signed.get(row.image_path) ?? "") : row.image;
-    const gallery = row.gallery_paths.map((path) => signed.get(path) ?? "").filter(Boolean);
+    const gallery = (row.gallery_paths ?? []).map((path) => signed.get(path) ?? "").filter(Boolean);
     return mapProduct(
       row,
       image,
@@ -45,7 +48,10 @@ async function hydrateProducts(
 
 async function fetchGestechProducts(): Promise<GestechProduct[]> {
   try {
-    const baseUrl = (process.env["GESTECH_STOCK_URL"] ?? "http://127.0.0.1:3001").replace(/\/+$/, "");
+    const baseUrl = (process.env["GESTECH_STOCK_URL"] ?? "http://127.0.0.1:3001").replace(
+      /\/+$/,
+      "",
+    );
     const response = await fetch(`${baseUrl}/api/personalizarte/products`, {
       cache: "no-store",
       signal: AbortSignal.timeout(3000),
@@ -64,7 +70,9 @@ export const listProducts = createServerFn({ method: "GET" }).handler(
     try {
       gestechProducts = await fetchGestechProducts();
       // Best-effort sync of GestECH fields into Supabase when IDs are linked.
-      if (gestechProducts.length) {
+      // Sem a chave de serviço do Supabase a sincronização é pulada (evita o
+      // aviso "Missing Supabase environment variable(s)" a cada visita).
+      if (gestechProducts.length && process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
         try {
           const client = publicCatalogClient();
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -114,15 +122,25 @@ export const listProducts = createServerFn({ method: "GET" }).handler(
       const isFromCrm = (product: { id: number; sku?: string }) => (p: GestechProduct) =>
         p.personalizarteId === product.id || (!!product.sku && p.sku === product.sku);
       try {
-        const baseUrl = (process.env["GESTECH_STOCK_URL"] ?? "http://127.0.0.1:3001").replace(/\/+$/, "");
+        const baseUrl = (process.env["GESTECH_STOCK_URL"] ?? "http://127.0.0.1:3001").replace(
+          /\/+$/,
+          "",
+        );
         const ids = rows.map((p) => p.id).join(",");
-        const response = await fetch(`${baseUrl}/api/personalizarte/stock?ids=${encodeURIComponent(ids)}`, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(3000),
-        });
+        const response = await fetch(
+          `${baseUrl}/api/personalizarte/stock?ids=${encodeURIComponent(ids)}`,
+          {
+            cache: "no-store",
+            signal: AbortSignal.timeout(3000),
+          },
+        );
         if (!response.ok) throw new Error("stock unavailable");
-        const stockData = (await response.json()) as { products?: { personalizarteId: number; stock: number }[] };
-        const stockById = new Map((stockData.products ?? []).map((item) => [item.personalizarteId, item.stock]));
+        const stockData = (await response.json()) as {
+          products?: { personalizarteId: number; stock: number }[];
+        };
+        const stockById = new Map(
+          (stockData.products ?? []).map((item) => [item.personalizarteId, item.stock]),
+        );
         return rows.map((product) =>
           gestechProducts.some(isFromCrm(product))
             ? product
@@ -130,7 +148,9 @@ export const listProducts = createServerFn({ method: "GET" }).handler(
         );
       } catch {
         return rows.map((product) =>
-          gestechProducts.some(isFromCrm(product)) ? product : { ...product, stock: product.stock ?? 0 },
+          gestechProducts.some(isFromCrm(product))
+            ? product
+            : { ...product, stock: product.stock ?? 0 },
         );
       }
     } catch (error) {
@@ -207,6 +227,18 @@ export const getProduct = createServerFn({ method: "GET" })
       fallbackProducts.find(
         (p) => p.slug === slug || String(p.id) === slug || `produto-${p.id}` === slug,
       ) ?? null;
+    // Produtos que só existem no GestECH aparecem na vitrine (via
+    // mergeCatalog) e precisam abrir aqui também.
+    const fromGestech = async () => {
+      const crm = await fetchGestechProducts();
+      if (!crm.length) return null;
+      const merged = mergeCatalog([], crm);
+      return (
+        merged.find(
+          (p) => p.slug === slug || String(p.id) === slug || p.sku?.toLowerCase() === slug,
+        ) ?? null
+      );
+    };
     try {
       const client = publicCatalogClient();
       const numericId = /^\d+$/.test(slug) ? Number(slug) : null;
@@ -216,12 +248,18 @@ export const getProduct = createServerFn({ method: "GET" })
           ? await query.eq("id", numericId).maybeSingle()
           : await query.eq("slug", slug).maybeSingle();
       if (error) throw error;
-      if (!row) return fromFallback();
+      if (!row) return (await fromGestech()) ?? fromFallback();
       const [product] = await hydrateProducts([row], client);
-      return product ?? fromFallback();
+      if (!product) return (await fromGestech()) ?? fromFallback();
+      // Mesma mesclagem da vitrine: o card usa a foto/preço do GestECH, então
+      // a página do produto precisa usar os mesmos dados (senão a foto do
+      // card some ao abrir o produto).
+      const crm = await fetchGestechProducts();
+      if (!crm.length) return product;
+      return mergeCatalog([product], crm).find((p) => p.id === product.id) ?? product;
     } catch (error) {
       console.error("[catálogo] Produto indisponível no banco; usando contingência.", error);
-      return fromFallback();
+      return (await fromGestech()) ?? fromFallback();
     }
   });
 
@@ -244,77 +282,163 @@ export const savePersonalization = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const { details, audio, references } = data;
+    const product = await findProductById(details.productId);
+    if (!product) throw new Error("Esse produto não está disponível.");
+    if (product.allowsPersonalization === false)
+      throw new Error("Este produto não aceita personalização.");
+    if (audio) await checkMediaSignature(audio);
+    for (const file of references) await checkReferenceSignature(file);
+
+    // 1º destino: o GestECH (CRM), onde a equipe analisa o pedido. Os anexos
+    // aparecem direto na tela do pedido, sem depender do Supabase Storage.
+    try {
+      const id = await savePersonalizationToGestech(product, details, audio, references);
+      return { id, hasAudio: !!audio, references: references.length };
+    } catch (error) {
+      console.warn("[personalização] GestECH indisponível; tentando o Supabase.", error);
+    }
+    return savePersonalizationToSupabase(details, audio, references);
+  });
+
+async function findProductById(id: number): Promise<Product | null> {
+  const crm = await fetchGestechProducts();
+  try {
     const client = publicCatalogClient();
-    // select("*"): bancos ainda sem a coluna allows_personalization (migrations
-    // antigas) não podem derrubar a compra; ausente = aceita personalização.
-    const product = await client
+    const { data: row } = await client
       .from("products")
       .select("*")
-      .eq("id", details.productId)
+      .eq("id", id)
       .eq("published", true)
       .maybeSingle();
-    if (product.error || !product.data) throw new Error("Esse produto não está disponível.");
-    if ((product.data as { allows_personalization?: boolean }).allows_personalization === false)
-      throw new Error("Este produto não aceita personalização.");
-    // Escrita pública deliberada: aceita somente uma personalização limitada para
-    // um produto publicado. Nenhum caminho de arquivo é controlado pelo visitante.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const id = crypto.randomUUID();
-    const uploaded: { bucket: string; path: string }[] = [];
-    const rollback = async () => {
-      for (const bucket of new Set(uploaded.map((u) => u.bucket))) {
-        await supabaseAdmin.storage
-          .from(bucket)
-          .remove(uploaded.filter((u) => u.bucket === bucket).map((u) => u.path));
+    if (row) {
+      const [product] = await hydrateProducts([row], client);
+      if (product) {
+        return crm.length
+          ? (mergeCatalog([product], crm).find((p) => p.id === product.id) ?? product)
+          : product;
       }
-    };
-    let audioPath: string | null = null;
-    const referencePaths: string[] = [];
-    try {
-      if (audio) {
-        await checkMediaSignature(audio);
-        audioPath = `${id}/audio`;
-        const upload = await supabaseAdmin.storage
-          .from("personalization-audio")
-          .upload(audioPath, audio, { contentType: audio.type, upsert: false });
-        if (upload.error) throw new Error("Não foi possível guardar o áudio. Tente novamente.");
-        uploaded.push({ bucket: "personalization-audio", path: audioPath });
-      }
-      for (const [index, file] of references.entries()) {
-        const extension = await checkReferenceSignature(file);
-        const path = `${id}/${index + 1}-${storageFileName(file.name, extension)}`;
-        const upload = await supabaseAdmin.storage
-          .from("personalization-references")
-          .upload(path, file, { contentType: file.type, upsert: false });
-        if (upload.error)
-          throw new Error("Não foi possível guardar os arquivos anexados. Tente novamente.");
-        uploaded.push({ bucket: "personalization-references", path });
-        referencePaths.push(path);
-      }
-      // Guarda a referência estável da foto do produto, não um link temporário.
-      const image = product.data.image_path
-        ? `storage:${product.data.image_path}`
-        : product.data.image;
-      const result = await supabaseAdmin.from("personalizations").insert({
-        id,
-        product_id: details.productId,
-        product_name: product.data.name,
-        image,
-        instructions: details.instructions,
-        point_x: details.point?.x ?? null,
-        point_y: details.point?.y ?? null,
-        audio_path: audioPath,
-        reference_paths: referencePaths,
-      });
-      if (result.error) throw new Error("Não foi possível guardar a personalização.");
-    } catch (error) {
-      await rollback();
-      throw error instanceof Error
-        ? error
-        : new Error("Não foi possível guardar a personalização.");
     }
-    return { id, hasAudio: !!audioPath, references: referencePaths.length };
+  } catch {
+    // Supabase fora do ar: segue para o catálogo do GestECH/contingência.
+  }
+  if (crm.length) {
+    const fromCrm = mergeCatalog([], crm).find((p) => p.id === id);
+    if (fromCrm) return fromCrm;
+  }
+  return fallbackProducts.find((p) => p.id === id) ?? null;
+}
+
+async function savePersonalizationToGestech(
+  product: Product,
+  details: z.infer<typeof personalizationSchema>,
+  audio: File | null,
+  references: File[],
+): Promise<string> {
+  const baseUrl = (process.env["GESTECH_STORE_URL"] ?? "http://127.0.0.1:3001").replace(/\/+$/, "");
+  const form = new FormData();
+  form.set(
+    "details",
+    JSON.stringify({
+      productId: String(product.id),
+      sku: product.sku ?? "",
+      productName: product.name,
+      image: product.image,
+      instructions: details.instructions,
+      ...(details.point ? { point: details.point } : {}),
+    }),
+  );
+  if (audio) form.set("audio", audio);
+  references.forEach((file) => form.append("references", file));
+  const response = await fetch(`${baseUrl}/api/store/personalizations`, {
+    method: "POST",
+    body: form,
+    cache: "no-store",
+    signal: AbortSignal.timeout(30000),
   });
+  const payload = (await response.json().catch(() => null)) as {
+    id?: string;
+    error?: string;
+  } | null;
+  if (!response.ok || !payload?.id) {
+    throw new Error(payload?.error ?? `GestECH respondeu ${response.status}.`);
+  }
+  return payload.id;
+}
+
+async function savePersonalizationToSupabase(
+  details: z.infer<typeof personalizationSchema>,
+  audio: File | null,
+  references: File[],
+) {
+  const client = publicCatalogClient();
+  // select("*"): bancos ainda sem a coluna allows_personalization (migrations
+  // antigas) não podem derrubar a compra; ausente = aceita personalização.
+  const product = await client
+    .from("products")
+    .select("*")
+    .eq("id", details.productId)
+    .eq("published", true)
+    .maybeSingle();
+  if (product.error || !product.data) throw new Error("Esse produto não está disponível.");
+  if ((product.data as { allows_personalization?: boolean }).allows_personalization === false)
+    throw new Error("Este produto não aceita personalização.");
+  // Escrita pública deliberada: aceita somente uma personalização limitada para
+  // um produto publicado. Nenhum caminho de arquivo é controlado pelo visitante.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const id = crypto.randomUUID();
+  const uploaded: { bucket: string; path: string }[] = [];
+  const rollback = async () => {
+    for (const bucket of new Set(uploaded.map((u) => u.bucket))) {
+      await supabaseAdmin.storage
+        .from(bucket)
+        .remove(uploaded.filter((u) => u.bucket === bucket).map((u) => u.path));
+    }
+  };
+  let audioPath: string | null = null;
+  const referencePaths: string[] = [];
+  try {
+    if (audio) {
+      // assinatura já validada no handler
+      audioPath = `${id}/audio`;
+      const upload = await supabaseAdmin.storage
+        .from("personalization-audio")
+        .upload(audioPath, audio, { contentType: audio.type, upsert: false });
+      if (upload.error) throw new Error("Não foi possível guardar o áudio. Tente novamente.");
+      uploaded.push({ bucket: "personalization-audio", path: audioPath });
+    }
+    for (const [index, file] of references.entries()) {
+      const extension = await checkReferenceSignature(file);
+      const path = `${id}/${index + 1}-${storageFileName(file.name, extension)}`;
+      const upload = await supabaseAdmin.storage
+        .from("personalization-references")
+        .upload(path, file, { contentType: file.type, upsert: false });
+      if (upload.error)
+        throw new Error("Não foi possível guardar os arquivos anexados. Tente novamente.");
+      uploaded.push({ bucket: "personalization-references", path });
+      referencePaths.push(path);
+    }
+    // Guarda a referência estável da foto do produto, não um link temporário.
+    const image = product.data.image_path
+      ? `storage:${product.data.image_path}`
+      : product.data.image;
+    const result = await supabaseAdmin.from("personalizations").insert({
+      id,
+      product_id: details.productId,
+      product_name: product.data.name,
+      image,
+      instructions: details.instructions,
+      point_x: details.point?.x ?? null,
+      point_y: details.point?.y ?? null,
+      audio_path: audioPath,
+      reference_paths: referencePaths,
+    });
+    if (result.error) throw new Error("Não foi possível guardar a personalização.");
+  } catch (error) {
+    await rollback();
+    throw error instanceof Error ? error : new Error("Não foi possível guardar a personalização.");
+  }
+  return { id, hasAudio: !!audioPath, references: referencePaths.length };
+}
 
 export const readPersonalization = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
@@ -359,23 +483,89 @@ export const readPersonalization = createServerFn({ method: "GET" })
     };
   });
 
+export type StoreInfo = {
+  productionDays: number | null;
+  maxInstallments: number | null;
+  shippingFlatRate: number | null;
+  freeShippingMin: number | null;
+  pickupEnabled: boolean | null;
+  pickupInstructions: string | null;
+  reservationMinutes: number | null;
+};
+
+const unknownStoreInfo: StoreInfo = {
+  productionDays: null,
+  maxInstallments: null,
+  shippingFlatRate: null,
+  freeShippingMin: null,
+  pickupEnabled: null,
+  pickupInstructions: null,
+  reservationMinutes: null,
+};
+
 /**
- * Informações públicas da loja exibidas na página do produto. O prazo de
- * produção vem da configuração (store_settings); null quando não configurado,
- * para nunca mostrar um prazo inventado.
+ * Informações públicas da loja (prazo, frete, parcelas) exibidas na vitrine e
+ * na página do produto. Vêm da configuração (store_settings); null quando não
+ * configuradas, para nunca mostrar um prazo, frete ou parcelamento inventado.
  */
 export const getStoreInfo = createServerFn({ method: "GET" }).handler(
-  async (): Promise<{ productionDays: number | null }> => {
+  async (): Promise<StoreInfo> => {
     try {
       const { data, error } = await publicCatalogClient()
         .from("store_settings")
-        .select("production_days")
+        .select(
+          "production_days, max_installments, shipping_flat_rate, free_shipping_min, pickup_enabled, pickup_instructions, reservation_minutes",
+        )
         .limit(1)
         .maybeSingle();
-      if (error || !data) return { productionDays: null };
-      return { productionDays: data.production_days };
+      if (error || !data) return unknownStoreInfo;
+      return {
+        productionDays: data.production_days,
+        maxInstallments: data.max_installments,
+        shippingFlatRate: data.shipping_flat_rate,
+        freeShippingMin: data.free_shipping_min,
+        pickupEnabled: data.pickup_enabled,
+        pickupInstructions: data.pickup_instructions?.trim() || null,
+        reservationMinutes: data.reservation_minutes,
+      };
     } catch {
-      return { productionDays: null };
+      return unknownStoreInfo;
+    }
+  },
+);
+
+/** Pedidos que contam como venda: pagos e em andamento ou entregues. */
+const SOLD_STATUSES = ["paid", "in_production", "ready_to_ship", "shipped", "delivered"] as const;
+
+/**
+ * IDs dos produtos mais vendidos (por quantidade em pedidos pagos), do mais
+ * vendido para o menos. Só devolve IDs: nenhum dado de pedido sai do servidor.
+ * Sem a chave de serviço do Supabase, devolve lista vazia e a vitrine usa os
+ * destaques no lugar.
+ */
+export const getBestSellerIds = createServerFn({ method: "GET" }).handler(
+  async (): Promise<number[]> => {
+    if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return [];
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data, error } = await supabaseAdmin
+        .from("order_items")
+        .select("product_id, quantity, orders!inner(status)")
+        .in("orders.status", [...SOLD_STATUSES])
+        .not("product_id", "is", null)
+        .limit(5000);
+      if (error || !data) return [];
+      const sold = new Map<number, number>();
+      for (const item of data) {
+        if (item.product_id == null) continue;
+        sold.set(item.product_id, (sold.get(item.product_id) ?? 0) + item.quantity);
+      }
+      return [...sold.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 20)
+        .map(([id]) => id);
+    } catch {
+      return [];
     }
   },
 );

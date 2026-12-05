@@ -16,12 +16,20 @@ import {
 import { catalogQuery } from "@/lib/catalog-query";
 import { track } from "@/lib/analytics";
 import { cartItemSchema, type CartItem, money } from "@/lib/catalog";
+import { cartActions } from "@/lib/cart-store";
 import {
   createStoreOrder,
   getStoreOrder,
   payStoreOrder,
 } from "@/lib/checkout.functions";
-import type { CheckoutInput } from "@/lib/checkout-schema";
+import {
+  maskCpf,
+  maskPhone,
+  storeCheckoutSchema,
+  type StoreCheckoutInput,
+} from "@/lib/checkout-schema";
+import { friendlyError } from "@/lib/error-message";
+import { TelegramConnect } from "@/components/checkout/telegram-connect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -93,23 +101,11 @@ export function CheckoutPage() {
 
   // Carregar carrinho e último pedido de storage
   useEffect(() => {
-    try {
-      const last = sessionStorage.getItem("personalizarte-last-order");
-      if (last) {
-        const parsed = JSON.parse(last) as CreatedOrder;
-        if (parsed?.orderId && parsed?.token) {
-          setOrder(parsed);
-          setStep("confirmed");
-        }
-      }
-    } catch {
-      // sessionStorage não disponível
-    }
-
+    let validItems: CartItem[] = [];
     try {
       const rawCart = JSON.parse(localStorage.getItem("personalizarte-cart") ?? "[]");
       if (Array.isArray(rawCart)) {
-        const validItems = rawCart.flatMap((i: unknown) => {
+        validItems = rawCart.flatMap((i: unknown) => {
           const parsed = cartItemSchema.safeParse(i);
           return parsed.success && products.some((p) => p.id === parsed.data.productId)
             ? [parsed.data]
@@ -119,6 +115,23 @@ export function CheckoutPage() {
       }
     } catch {
       // localStorage indisponível
+    }
+
+    // A confirmação do último pedido só reaparece ao recarregar a página com o
+    // carrinho vazio. Com um carrinho novo, começa uma nova compra.
+    try {
+      const last = sessionStorage.getItem("personalizarte-last-order");
+      if (last && validItems.length > 0) {
+        sessionStorage.removeItem("personalizarte-last-order");
+      } else if (last) {
+        const parsed = JSON.parse(last) as CreatedOrder;
+        if (parsed?.orderId && parsed?.token) {
+          setOrder(parsed);
+          setStep("confirmed");
+        }
+      }
+    } catch {
+      // sessionStorage não disponível
     }
 
     try {
@@ -161,12 +174,12 @@ export function CheckoutPage() {
 
     setIsSubmitting(true);
     try {
-      const inputPayload: CheckoutInput = {
+      const inputPayload: StoreCheckoutInput = {
         customer: {
           name: name.trim(),
           email: email.trim(),
           phone: phone.trim(),
-          ...(document.trim() ? { document: document.trim() } : {}),
+          document: document.trim(),
           address: {
             street: street.trim(),
             number: number.trim(),
@@ -180,7 +193,19 @@ export function CheckoutPage() {
         items: cartWithProducts.map(({ item, product }) => ({
           sku: product.sku ?? `PA-${product.id}`,
           quantity: item.quantity,
-          ...(item.personalization ? { personalization: item.personalization } : {}),
+          ...(item.personalization || item.point
+            ? {
+                personalization: [
+                  item.personalization,
+                  item.point
+                    ? `Local marcado na foto: ${item.point.x.toFixed(1)}% da esquerda, ${item.point.y.toFixed(1)}% do topo`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join("\n")
+                  .slice(0, 1500),
+              }
+            : {}),
           ...(item.size ? { size: item.size } : {}),
           ...(item.customizationId ? { customizationId: item.customizationId } : {}),
           ...(typeof item.hasAudio === "boolean" ? { hasAudio: item.hasAudio } : {}),
@@ -188,13 +213,20 @@ export function CheckoutPage() {
         ...(orderNote.trim() ? { note: orderNote.trim() } : {}),
       };
 
+      // Confere os dados antes de enviar, para mostrar o problema em português.
+      const checked = storeCheckoutSchema.safeParse(inputPayload);
+      if (!checked.success) {
+        setErrorMessage(checked.error.issues[0]?.message ?? "Confira os dados informados.");
+        return;
+      }
+
       const created = await createStoreOrder({ data: inputPayload });
       setOrder(created);
       setStep("payment");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: unknown) {
       console.error(err);
-      setErrorMessage(err instanceof Error ? err.message : "Erro ao criar pedido.");
+      setErrorMessage(friendlyError(err, "Não foi possível criar o pedido."));
     } finally {
       setIsSubmitting(false);
     }
@@ -230,11 +262,12 @@ export function CheckoutPage() {
       setOrder(finalOrder);
       setStep("confirmed");
 
-      // Limpar carrinho e nota
-      try {
-        localStorage.removeItem("personalizarte-cart");
-        localStorage.removeItem("personalizarte-order-note");
-      } catch {}
+      // Esvazia o carrinho pelo store compartilhado: apagar só o localStorage
+      // deixava a cópia em memória da loja com os itens, que voltavam ao
+      // carrinho ao navegar de volta para a vitrine.
+      cartActions.clear();
+      setCart([]);
+      setOrderNote("");
 
       // Salvar em sessionStorage para recarga
       try {
@@ -247,7 +280,7 @@ export function CheckoutPage() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: unknown) {
       console.error(err);
-      setErrorMessage(err instanceof Error ? err.message : "Erro ao aprovar pagamento.");
+      setErrorMessage(friendlyError(err, "Não foi possível aprovar o pagamento."));
     } finally {
       setIsPaying(false);
     }
@@ -352,21 +385,28 @@ export function CheckoutPage() {
                             <Label htmlFor="phone">Telefone *</Label>
                             <Input
                               id="phone"
+                              type="tel"
+                              inputMode="numeric"
+                              autoComplete="tel-national"
                               required
+                              maxLength={15}
                               placeholder="(12) 99113-0311"
                               value={phone}
-                              onChange={(e) => setPhone(e.target.value)}
+                              onChange={(e) => setPhone(maskPhone(e.target.value))}
                             />
                           </div>
                         </div>
 
                         <div className="space-y-1.5">
-                          <Label htmlFor="document">CPF (opcional)</Label>
+                          <Label htmlFor="document">CPF *</Label>
                           <Input
                             id="document"
+                            inputMode="numeric"
+                            required
+                            maxLength={14}
                             placeholder="000.000.000-00"
                             value={document}
-                            onChange={(e) => setDocument(e.target.value)}
+                            onChange={(e) => setDocument(maskCpf(e.target.value))}
                           />
                         </div>
                       </CardContent>
@@ -574,6 +614,8 @@ export function CheckoutPage() {
               </p>
             </div>
 
+            <TelegramConnect orderId={order.orderId} token={order.token} />
+
             <Card className="border-2 border-primary/20">
               <CardHeader className="pb-3 text-center">
                 <CardDescription>Valor total a pagar</CardDescription>
@@ -727,6 +769,8 @@ export function CheckoutPage() {
                   </Badge>
                 </div>
               </div>
+
+              <TelegramConnect orderId={order.orderId} token={order.token} paid />
 
               <p className="text-xs text-muted-foreground">
                 O estoque foi atualizado automaticamente no Gestech e uma notificação em tempo real

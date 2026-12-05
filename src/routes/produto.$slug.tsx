@@ -11,6 +11,7 @@ import { catalogQuery, productQuery, storeInfoQuery } from "@/lib/catalog-query"
 import { cartActions } from "@/lib/cart-store";
 import { track } from "@/lib/analytics";
 import { money, productPrice, stockLabel, type CartItem } from "@/lib/catalog";
+import { friendlyError } from "@/lib/error-message";
 
 export const Route = createFileRoute("/produto/$slug")({
   loader: async ({ context, params }) => {
@@ -80,7 +81,7 @@ function ProductPage() {
     try {
       cartActions.add(item);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível adicionar ao carrinho.");
+      toast.error(friendlyError(err, "Não foi possível adicionar ao carrinho."));
       return;
     }
     if (mode === "buy") {

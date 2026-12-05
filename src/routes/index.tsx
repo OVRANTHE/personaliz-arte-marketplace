@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Storefront } from "@/components/storefront";
-import { catalogQuery } from "@/lib/catalog-query";
+import { bestSellersQuery, catalogQuery, storeInfoQuery } from "@/lib/catalog-query";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(catalogQuery),
+      context.queryClient.ensureQueryData(storeInfoQuery),
+      context.queryClient.ensureQueryData(bestSellersQuery),
+    ]),
   head: () => ({
     meta: [
       { title: "PersonalizArte | Presentes únicos, feitos para você" },

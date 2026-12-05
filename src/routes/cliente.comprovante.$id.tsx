@@ -3,12 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { accountOrder } from "@/lib/account.functions";
+import { myStoreOrder } from "@/lib/store-account.functions";
 import { money } from "@/lib/catalog";
-import { formatDateTime, paymentMethodLabel, paymentStatusLabel } from "@/lib/order-status";
+import { formatDateTime } from "@/lib/order-status";
 
-// Comprovante de pagamento do pedido, montado só com as transações registradas
-// a partir do Mercado Pago (nada é digitado à mão). Imprime ou salva em PDF.
+// Comprovante de pagamento do pedido, montado com os dados gravados no GestECH
+// (nada é digitado à mão). Imprime ou salva em PDF.
 
 export const Route = createFileRoute("/cliente/comprovante/$id")({
   head: () => ({
@@ -20,9 +20,11 @@ export const Route = createFileRoute("/cliente/comprovante/$id")({
   component: ReceiptPage,
 });
 
+const methodLabel = { pix: "PIX", credit_card: "Cartão de crédito" } as const;
+
 function ReceiptPage() {
   const { id } = Route.useParams();
-  const fetchOrder = useServerFn(accountOrder);
+  const fetchOrder = useServerFn(myStoreOrder);
   const valid = /^[0-9a-f-]{36}$/i.test(id);
   const query = useQuery({
     queryKey: ["account", "order", id],
@@ -34,9 +36,7 @@ function ReceiptPage() {
   if (!valid || query.isError) return <p className="form-error">Comprovante não encontrado.</p>;
   if (query.isPending) return <p className="text-muted-foreground">Carregando comprovante…</p>;
   const order = query.data;
-  const payments = order.payments.filter(
-    (p) => p.approvedAt || p.status === "approved" || p.refundedAmount > 0,
-  );
+  const demo = order.paymentProvider === "demo";
 
   return (
     <div className="account-stack">
@@ -71,8 +71,11 @@ function ReceiptPage() {
             <dd>{order.customerName}</dd>
           </div>
           <div>
-            <dt>E-mail</dt>
-            <dd>{order.customerEmail}</dd>
+            <dt>Forma de pagamento</dt>
+            <dd>
+              {order.paymentMethod ? methodLabel[order.paymentMethod] : "—"}
+              {demo ? " (simulado)" : ""}
+            </dd>
           </div>
           <div>
             <dt>Data do pedido</dt>
@@ -125,42 +128,13 @@ function ReceiptPage() {
           </tfoot>
         </table>
 
-        <h3>Transações</h3>
-        {payments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum pagamento aprovado neste pedido.</p>
-        ) : (
-          <table className="receipt-table">
-            <thead>
-              <tr>
-                <th>Transação Mercado Pago</th>
-                <th>Forma</th>
-                <th>Data</th>
-                <th>Situação</th>
-                <th>Valor</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payments.map((p) => (
-                <tr key={p.id}>
-                  <td>{p.providerPaymentId}</td>
-                  <td>
-                    {paymentMethodLabel[p.method]}
-                    {p.cardLastFour ? ` •••• ${p.cardLastFour}` : ""}
-                    {p.installments > 1 ? ` (${p.installments}x)` : ""}
-                  </td>
-                  <td>{formatDateTime(p.approvedAt ?? p.createdAt)}</td>
-                  <td>
-                    {paymentStatusLabel[p.status]}
-                    {p.refundedAmount > 0 ? ` · reembolsado ${money(p.refundedAmount)}` : ""}
-                  </td>
-                  <td>{money(p.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {order.paymentReference && (
+          <p className="receipt-footnote">Referência da transação: {order.paymentReference}</p>
         )}
         <p className="receipt-footnote">
-          Pagamento processado pelo Mercado Pago. Este comprovante não substitui documento fiscal.
+          {demo
+            ? "Pagamento simulado (ambiente de demonstração): nenhum valor real foi cobrado."
+            : "Este comprovante não substitui documento fiscal."}
         </p>
       </article>
     </div>

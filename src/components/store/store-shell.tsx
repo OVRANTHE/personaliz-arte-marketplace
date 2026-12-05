@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  ArrowRight,
   ChevronDown,
   Gift,
-  Heart,
+  Headset,
   Instagram,
   Menu,
   MessageCircle,
   Search,
   ShoppingBag,
+  Truck,
   User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,9 +22,24 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { catalogQuery } from "@/lib/catalog-query";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { catalogQuery, storeInfoQuery } from "@/lib/catalog-query";
 import { useCart } from "@/lib/cart-store";
-import { cartCount, whatsappUrl } from "@/lib/catalog";
+import {
+  cartCount,
+  filterProducts,
+  money,
+  productPrice,
+  productSlug,
+  whatsappUrl,
+  type Product,
+} from "@/lib/catalog";
+import { SafeImage } from "./safe-image";
 import { CartDrawerBody } from "./cart-contents";
 
 export const chatLink = whatsappUrl(
@@ -73,32 +90,136 @@ function useStoreCategories() {
   );
 }
 
-function HeaderSearch({ initial = "" }: { initial?: string }) {
+const SUGGESTION_LIMIT = 6;
+
+/**
+ * Busca do cabeçalho com sugestões: a partir de 2 letras mostra os produtos
+ * mais relevantes (mesma busca do catálogo, com plural e erro de digitação).
+ * Enter abre o produto destacado ou a lista completa no catálogo.
+ */
+function HeaderSearch({ initial = "", onNavigate }: { initial?: string; onNavigate?: () => void }) {
   const navigate = useNavigate();
+  const { data: products = [] } = useQuery(catalogQuery);
   const [value, setValue] = useState(initial);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const listId = useId();
   useEffect(() => setValue(initial), [initial]);
+
+  const query = value.trim();
+  const results = useMemo(
+    () => (query.length >= 2 ? filterProducts(query, "Todos", products) : []),
+    [query, products],
+  );
+  const suggestions = results.slice(0, SUGGESTION_LIMIT);
+  const showList = open && query.length >= 2;
+
+  const close = () => {
+    setOpen(false);
+    setActive(-1);
+  };
+  const goToCatalog = () => {
+    close();
+    onNavigate?.();
+    void navigate({ to: "/catalogo", search: { categoria: "Todos", busca: query || undefined } });
+  };
+  const goToProduct = (product: Product) => {
+    close();
+    onNavigate?.();
+    void navigate({ to: "/produto/$slug", params: { slug: productSlug(product) } });
+  };
+
   return (
     <form
-      className="search-field"
+      className="search-field search-autocomplete"
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
-        void navigate({
-          to: "/catalogo",
-          search: { categoria: "Todos", busca: value.trim() || undefined },
-        });
+        const picked = active >= 0 ? suggestions[active] : undefined;
+        if (picked) goToProduct(picked);
+        else goToCatalog();
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
       }}
     >
       <input
         aria-label="Pesquisar produtos"
-        placeholder="O que você quer personalizar hoje?"
+        placeholder="Buscar produtos..."
         value={value}
         maxLength={80}
-        onChange={(e) => setValue(e.target.value)}
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        autoComplete="off"
+        onFocus={() => setOpen(true)}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setOpen(true);
+          setActive(-1);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") return close();
+          if (!showList || suggestions.length === 0) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((i) => (i + 1) % suggestions.length);
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+          }
+        }}
       />
       <button type="submit" className="search-submit" aria-label="Buscar">
         <Search />
       </button>
+      {showList && (
+        <div className="search-suggestions" onMouseDown={(e) => e.preventDefault()}>
+          {suggestions.length > 0 ? (
+            <ul id={listId} role="listbox" aria-label="Sugestões de produtos">
+              {suggestions.map((p, i) => (
+                <li
+                  key={p.id}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  className={i === active ? "is-active" : undefined}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => goToProduct(p)}
+                >
+                  <SafeImage
+                    src={p.image}
+                    alt=""
+                    className="search-suggestion-photo"
+                    width={48}
+                    height={48}
+                  />
+                  <span className="search-suggestion-text">
+                    <strong>{p.name}</strong>
+                    <small>{p.category}</small>
+                  </span>
+                  <span className="search-suggestion-price">{productPrice(p.price)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="search-suggestions-empty">Nenhum produto encontrado para “{query}”.</p>
+          )}
+          {results.length > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="search-suggestions-all"
+              onClick={goToCatalog}
+            >
+              Ver {results.length === 1 ? "o resultado" : `todos os ${results.length} resultados`}
+              <ArrowRight />
+            </Button>
+          )}
+        </div>
+      )}
     </form>
   );
 }
@@ -164,7 +285,6 @@ function Footer({ categories }: { categories: string[] }) {
               <Link to="/sobre">Sobre a empresa</Link>
               <Link to="/contato">Fale com a gente</Link>
               <Link to="/carrinho">Meu carrinho</Link>
-              <Link to="/admin">Área administrativa</Link>
               <a href={chatLink} target="_blank" rel="noopener noreferrer">
                 Presentes para empresas
               </a>
@@ -199,28 +319,94 @@ function Footer({ categories }: { categories: string[] }) {
   );
 }
 
+/** Faixa superior: oferta real da loja (frete) e atalhos de pedido e atendimento. */
+function Announcement() {
+  const { data: info } = useQuery(storeInfoQuery);
+  const message =
+    info?.freeShippingMin != null
+      ? `Frete grátis em compras acima de ${money(info.freeShippingMin)}`
+      : "Seu presente, do seu jeito: personalize e pague por PIX ou cartão";
+  return (
+    <div className="announcement">
+      <div className="store-container announcement-inner">
+        <span className="announcement-message">
+          <Gift size={16} aria-hidden="true" />
+          {message}
+        </span>
+        <nav className="announcement-links" aria-label="Atalhos">
+          <Link to="/cliente/pedidos">
+            <Truck size={16} aria-hidden="true" />
+            Acompanhe seu pedido
+          </Link>
+          <Link to="/contato">
+            <Headset size={16} aria-hidden="true" />
+            Central de atendimento
+          </Link>
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+/** Menu principal em pílulas; "Produtos" abre as categorias. */
+function MainNav({ categories }: { categories: string[] }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const onProducts = pathname.startsWith("/catalogo") || pathname.startsWith("/produto");
+  return (
+    <nav className="main-nav" aria-label="Principal">
+      <Link
+        to="/"
+        className="nav-pill"
+        activeProps={{ className: "is-active" }}
+        activeOptions={{ exact: true }}
+      >
+        Início
+      </Link>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" className={`nav-pill${onProducts ? " is-active" : ""}`}>
+            Produtos
+            <ChevronDown size={15} aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="nav-dropdown">
+          <DropdownMenuItem asChild>
+            <Link to="/catalogo" search={{ categoria: "Todos" }}>
+              Todos os produtos
+            </Link>
+          </DropdownMenuItem>
+          {categories.map((c) => (
+            <DropdownMenuItem asChild key={c}>
+              <Link to="/catalogo" search={{ categoria: c }}>
+                {c}
+              </Link>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Link to="/sobre" className="nav-pill" activeProps={{ className: "is-active" }}>
+        Sobre nós
+      </Link>
+      <Link to="/contato" className="nav-pill" activeProps={{ className: "is-active" }}>
+        Contato
+      </Link>
+    </nav>
+  );
+}
+
 /** Estrutura comum da loja: anúncio, cabeçalho, carrinho, navegação e rodapé. */
 export function StoreShell({ children, search = "" }: { children: ReactNode; search?: string }) {
   const categories = useStoreCategories();
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <>
-      <div className="announcement">
-        <strong>Seu presente, do seu jeito.</strong>
-        <span> Personalize, pague por PIX ou cartão e acompanhe seu pedido.</span>{" "}
-        <Heart size={11} className="inline-block ml-1" />
-      </div>
+    <div className="store-theme">
+      <Announcement />
       <header className="store-header">
         <div className="store-container header-main">
           <Brand />
+          <MainNav categories={categories} />
           <HeaderSearch initial={search} />
           <div className="header-actions">
-            <Button asChild variant="whatsapp" className="header-whatsapp">
-              <a href={chatLink} target="_blank" rel="noopener noreferrer">
-                <MessageCircle />
-                Fale com a gente
-              </a>
-            </Button>
             <Button
               asChild
               variant="ghost"
@@ -243,7 +429,7 @@ export function StoreShell({ children, search = "" }: { children: ReactNode; sea
                 <SheetTitle>PersonalizArte</SheetTitle>
                 <SheetDescription>Encontre seu próximo presente.</SheetDescription>
                 <div className="mobile-search">
-                  <HeaderSearch initial={search} />
+                  <HeaderSearch initial={search} onNavigate={() => setMenuOpen(false)} />
                 </div>
                 <nav className="mobile-nav-links">
                   <Link to="/" onClick={() => setMenuOpen(false)}>
@@ -281,27 +467,6 @@ export function StoreShell({ children, search = "" }: { children: ReactNode; sea
             </Sheet>
           </div>
         </div>
-        <div className="nav-bar">
-          <nav className="store-container nav-content">
-            <div className="nav-links">
-              <Link to="/catalogo" search={{ categoria: "Todos" }} className="nav-category">
-                <Menu size={16} />
-                Todos os produtos
-                <ChevronDown size={13} />
-              </Link>
-              {categories.map((c) => (
-                <Link key={c} to="/catalogo" search={{ categoria: c }}>
-                  {c}
-                </Link>
-              ))}
-              <Link to="/sobre">Sobre nós</Link>
-            </div>
-            <div className="nav-note">
-              <Gift size={15} />
-              Pequenos detalhes, grandes sorrisos
-            </div>
-          </nav>
-        </div>
       </header>
       <main>{children}</main>
       <Footer categories={categories} />
@@ -316,6 +481,6 @@ export function StoreShell({ children, search = "" }: { children: ReactNode; sea
           <MessageCircle />
         </a>
       </Button>
-    </>
+    </div>
   );
 }

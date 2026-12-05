@@ -37,12 +37,11 @@ use the editor.
 - Payments use Mercado Pago (PIX and credit/debit card via Card Payment Brick). Card data never reaches our servers; only the token. Webhooks must validate `x-signature` and re-fetch the payment from the API before changing an order.
 - An order becomes paid, refunded or charged back only when the Mercado Pago webhook confirms it. Synchronous API responses and page refreshes never mark an order as paid; admins request refunds through the Mercado Pago API and never set "paid"/"refunded" by hand.
 - WhatsApp is a support channel only; never add a purchase flow that requires finishing the order on WhatsApp.
-- Customer area lives under `/cliente/*`; the admin panel has its own login at `/admin/login`.
+- Customer area lives under `/cliente/*`; the GestECH CRM manages operations.
 - New database changes go in `database/migrations/` as numbered SQL files and must also be reflected in `src/integrations/supabase/types.ts`. Apply them through Lovable or the Supabase SQL editor.
 - Keep product and cart types browser-safe (`src/lib/catalog.ts`, `src/lib/order-status.ts`); `*.server.ts` modules are loaded with dynamic `import()` inside server function handlers.
 - The cart lives in `src/lib/cart-store.ts` (browser storage, synced across tabs) and is shared by the storefront, product page, cart page and checkout.
 - Guest checkout is allowed: orders are reachable by an unguessable `public_token` link; signed-in customers see their orders in `/conta`, linked by confirmed e-mail.
 - Centralize storefront styles in semantic CSS tokens (oklch) in `src/styles.css` and use the shared Button for interactive controls.
-- Administrator writes require database-verified roles (`has_role`) and RLS.
 - Keep personalization recordings and reference images private, with bounded validated uploads and unguessable individual sharing links; never expose a public personalization listing.
 - Store image marker positions in normalized photo coordinates and retain them with each cart line so placement survives viewport changes.

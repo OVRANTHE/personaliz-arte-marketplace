@@ -4,9 +4,23 @@ import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
-import { adminAuth, clearLegacyAdminCookie } from "@/lib/admin-auth-client";
 
-/** Formulário de acesso do CLIENTE (e-mail/senha, Google). O painel usa AdminLogin. */
+/** Traduz os erros de validação e do Supabase Auth para mensagens ao cliente. */
+function authErrorMessage(err: unknown): string {
+  if (err instanceof z.ZodError) return err.issues[0]?.message ?? "Confira os dados informados.";
+  const text = err instanceof Error ? err.message.toLowerCase() : "";
+  if (text.includes("invalid login credentials")) return "E-mail ou senha incorretos.";
+  if (text.includes("email not confirmed"))
+    return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
+  if (text.includes("already registered") || text.includes("already been registered"))
+    return "Este e-mail já tem conta. Entre ou use “Esqueci a senha”.";
+  if (text.includes("rate limit") || text.includes("too many") || text.includes("seconds"))
+    return "Muitas tentativas. Aguarde alguns minutos e tente novamente.";
+  if (text.includes("password")) return "Senha não aceita. Use pelo menos 8 caracteres.";
+  return "Não foi possível concluir. Tente novamente.";
+}
+
+/** Formulário de acesso do cliente (e-mail/senha, Google). */
 export function AuthForm({
   onSignedIn,
   redirectPath,
@@ -81,7 +95,7 @@ export function AuthForm({
               else setMessage(signupNotice);
             }
           } catch (err) {
-            setMessage(err instanceof Error ? err.message : "Não foi possível entrar.");
+            setMessage(authErrorMessage(err));
           } finally {
             setBusy(false);
           }
@@ -181,81 +195,6 @@ export function AuthForm({
           </Button>
         )}
       </div>
-    </section>
-  );
-}
-
-/** Login do painel: Supabase Auth com sessão separada da área do cliente; a role "admin" é conferida no banco. */
-export function AdminLogin({ onSignedIn }: { onSignedIn: () => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <section className="admin-login">
-      <h2>Acesso à administração</h2>
-      <form
-        className="product-form"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setMessage("");
-          try {
-            const address = z
-              .string()
-              .trim()
-              .email("Informe um e-mail válido.")
-              .parse(email);
-            const pass = z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").parse(password);
-            clearLegacyAdminCookie();
-            // Sessão própria do painel: não interfere no login da área do cliente.
-            const result = await adminAuth().auth.signInWithPassword({
-              email: address,
-              password: pass,
-            });
-            if (result.error || !result.data.session) {
-              throw new Error(
-                result.error?.message === "Email not confirmed"
-                  ? "Confirme o e-mail desta conta antes de entrar."
-                  : "E-mail ou senha incorretos.",
-              );
-            }
-            onSignedIn();
-          } catch (err) {
-            setMessage(err instanceof Error ? err.message : "Não foi possível entrar.");
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <label>
-          E-mail
-          <input
-            type="email"
-            autoComplete="username"
-            required
-            maxLength={255}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label>
-          Senha
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        {message && <p role="status">{message}</p>}
-        <Button type="submit" disabled={busy}>
-          {busy ? "Entrando…" : "Entrar"}
-        </Button>
-      </form>
     </section>
   );
 }

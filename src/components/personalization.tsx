@@ -27,6 +27,7 @@ import {
   validateMedia,
   withAudioType,
 } from "@/lib/product-schema";
+import { friendlyError } from "@/lib/error-message";
 
 const MAX_INSTRUCTIONS = 1500;
 import { savePersonalization } from "@/lib/catalog.functions";
@@ -170,7 +171,7 @@ export function PersonalizationForm({
           validateMedia(file, "audio");
           setAudio(file);
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Áudio inválido.");
+          setError(friendlyError(err, "Áudio inválido."));
         }
       };
       rec.onerror = () => {
@@ -186,9 +187,7 @@ export function PersonalizationForm({
       setError(
         err instanceof Error && err.name === "NotAllowedError"
           ? "Microfone bloqueado. Permita o acesso ou anexe um áudio."
-          : err instanceof Error
-            ? err.message
-            : "Não foi possível acessar o microfone.",
+          : friendlyError(err, "Não foi possível acessar o microfone."),
       );
     } finally {
       if (alive.current) setStarting(false);
@@ -210,7 +209,7 @@ export function PersonalizationForm({
       ]);
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Imagem inválida.");
+      setError(friendlyError(err, "Imagem inválida."));
     }
   }
 
@@ -242,8 +241,15 @@ export function PersonalizationForm({
         );
         if (audio) data.set("audio", audio);
         references.forEach((r) => data.append("references", r.file));
-        const result = await save({ data });
-        customizationId = result.id;
+        // Guardar foto marcada/áudio/anexos é opcional: se o armazenamento não
+        // estiver disponível, o produto entra no carrinho mesmo assim, com o
+        // texto e o ponto marcado.
+        try {
+          const result = await save({ data });
+          customizationId = result.id;
+        } catch (err) {
+          console.warn("[personalização] Não foi possível guardar os anexos.", err);
+        }
       }
       onAdd(
         {
@@ -258,11 +264,7 @@ export function PersonalizationForm({
         mode,
       );
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível adicionar. Sua personalização foi mantida.",
-      );
+      setError(friendlyError(err, "Não foi possível adicionar. Sua personalização foi mantida."));
     } finally {
       if (alive.current) setBusy(null);
     }
@@ -355,7 +357,7 @@ export function PersonalizationForm({
                       setAudio(file);
                       setError("");
                     } catch (err) {
-                      setError(err instanceof Error ? err.message : "Áudio inválido.");
+                      setError(friendlyError(err, "Áudio inválido."));
                     }
                     e.target.value = "";
                   }}

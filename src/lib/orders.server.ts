@@ -377,7 +377,25 @@ export async function getOrderView(orderId: string, access: OrderAccess) {
   return buildOrderView(row);
 }
 
+/**
+ * Vincula à conta os pedidos de convidado feitos com o e-mail confirmado dela.
+ * O gatilho do banco só vincula no momento da confirmação; pedidos feitos sem
+ * login depois disso são vinculados aqui, quando o cliente abre a conta.
+ */
+async function claimGuestOrders(userId: string) {
+  const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+  const email = data.user?.email?.trim().toLowerCase();
+  if (!email || !data.user?.email_confirmed_at) return;
+  const { error } = await supabaseAdmin
+    .from("orders")
+    .update({ user_id: userId })
+    .eq("customer_email", email)
+    .is("user_id", null);
+  if (error) console.error("[pedidos] vincular pedidos de convidado", error);
+}
+
 export async function listCustomerOrders(userId: string): Promise<OrderSummary[]> {
+  await claimGuestOrders(userId);
   const { data, error } = await supabaseAdmin
     .from("orders")
     .select("id,number,status,total,created_at,public_token,order_items(quantity)")

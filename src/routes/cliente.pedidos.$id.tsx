@@ -1,23 +1,11 @@
-import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Check,
-  Copy,
-  CreditCard,
-  FileText,
-  Paperclip,
-  Radio,
-  Truck,
-  XCircle,
-} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Check, Copy, CreditCard, FileText, Radio, Truck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { SafeImage } from "@/components/store/safe-image";
-import { supabase } from "@/integrations/supabase/client";
-import { accountOrder } from "@/lib/account.functions";
+import { TelegramConnect } from "@/components/checkout/telegram-connect";
+import { myStoreOrder } from "@/lib/store-account.functions";
 import { money } from "@/lib/catalog";
 import { formatZipcode } from "@/lib/checkout-schema";
 import {
@@ -25,8 +13,6 @@ import {
   orderStatusLabel,
   orderStatusTone,
   orderTimelineSteps,
-  paymentMethodLabel,
-  paymentStatusLabel,
 } from "@/lib/order-status";
 
 export const Route = createFileRoute("/cliente/pedidos/$id")({
@@ -39,51 +25,20 @@ export const Route = createFileRoute("/cliente/pedidos/$id")({
   component: AccountOrderPage,
 });
 
-/**
- * Atualização em tempo real: o Supabase Realtime avisa quando o pedido, o
- * histórico ou os pagamentos mudam (a RLS só entrega linhas do próprio cliente).
- * A consulta periódica fica como reserva caso o canal caia.
- */
-function useOrderRealtime(orderId: string, enabled: boolean) {
-  const client = useQueryClient();
-  useEffect(() => {
-    if (!enabled) return;
-    const refresh = () =>
-      void client.invalidateQueries({ queryKey: ["account", "order", orderId] });
-    const channel = supabase
-      .channel(`pedido-${orderId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "orders", filter: `id=eq.${orderId}` },
-        refresh,
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "order_events", filter: `order_id=eq.${orderId}` },
-        refresh,
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "payments", filter: `order_id=eq.${orderId}` },
-        refresh,
-      )
-      .subscribe();
-    return () => void supabase.removeChannel(channel);
-  }, [client, orderId, enabled]);
-}
+const methodLabel = { pix: "PIX", credit_card: "Cartão de crédito" } as const;
 
 function AccountOrderPage() {
   const { id } = Route.useParams();
-  const fetchOrder = useServerFn(accountOrder);
+  const fetchOrder = useServerFn(myStoreOrder);
   const valid = /^[0-9a-f-]{36}$/i.test(id);
   const query = useQuery({
     queryKey: ["account", "order", id],
     queryFn: () => fetchOrder({ data: { id } }),
     enabled: valid,
-    refetchInterval: (q) => (q.state.data?.status === "pending_payment" ? 15_000 : 60_000),
+    // Acompanha a mudança de status feita no GestECH.
+    refetchInterval: (q) => (q.state.data?.status === "pending_payment" ? 10_000 : 30_000),
     retry: false,
   });
-  useOrderRealtime(id, valid && query.isSuccess);
   const back = (
     <Button variant="ghost" size="sm" asChild>
       <Link to="/cliente/pedidos">
@@ -112,7 +67,7 @@ function AccountOrderPage() {
   const order = query.data;
   const closed = ["cancelled", "expired", "refunded"].includes(order.status);
   const currentStep = orderTimelineSteps.findIndex((s) => s.status === order.status);
-  const approvedPayments = order.payments.filter((p) => p.approvedAt || p.status === "approved");
+  const paid = order.paidAt !== null && order.status !== "pending_payment";
 
   return (
     <div className="account-stack">
@@ -124,7 +79,7 @@ function AccountOrderPage() {
             Feito em {formatDateTime(order.createdAt)} ·{" "}
             <span className="account-live">
               <Radio size={12} aria-hidden="true" />
-              atualiza em tempo real
+              atualiza sozinho
             </span>
           </p>
         </div>
@@ -133,36 +88,17 @@ function AccountOrderPage() {
         </span>
       </div>
 
-      {order.status === "pending_payment" &&
-        (order.paymentStatus === "in_process" ? (
-          <div className="account-alert">
-            <p>Pagamento recebido. Aguardando a confirmação do Mercado Pago…</p>
-          </div>
-        ) : (
-          <div className="account-alert">
-            <p>
-              Aguardando pagamento
-              {order.expiresAt ? ` até ${formatDateTime(order.expiresAt)}` : ""}.
-            </p>
-            <Button asChild>
-              <Link
-                to="/pedido/$id"
-                params={{ id: order.id }}
-                search={{ token: order.publicToken }}
-              >
-                <CreditCard />
-                Pagar agora
-              </Link>
-            </Button>
-          </div>
-        ))}
+      {order.status === "pending_payment" && (
+        <div className="account-alert">
+          <p>Aguardando pagamento. Assim que for aprovado, o status muda aqui.</p>
+        </div>
+      )}
 
       {closed ? (
         <div className="account-alert account-alert-closed">
           <p>
             <XCircle size={16} aria-hidden="true" /> Pedido{" "}
-            {orderStatusLabel[order.status].toLowerCase()}
-            {order.status === "refunded" ? ": o valor foi devolvido pelo Mercado Pago." : "."}
+            {orderStatusLabel[order.status].toLowerCase()}.
           </p>
         </div>
       ) : (
@@ -191,24 +127,13 @@ function AccountOrderPage() {
           <ul className="account-items">
             {order.items.map((item) => (
               <li key={item.id}>
-                <SafeImage src={item.image} alt="" width={64} height={64} />
                 <div>
                   <strong>{item.name}</strong>
                   <span>
                     {item.quantity} × {money(item.unitPrice)}
                   </span>
-                  {item.personalizationText && (
-                    <span className="account-quote">“{item.personalizationText}”</span>
-                  )}
-                  {item.personalizationId && (
-                    <Link
-                      to="/personalizacao/$id"
-                      params={{ id: item.personalizationId }}
-                      className="section-link"
-                    >
-                      <Paperclip size={13} />
-                      Ver personalização e arquivos enviados
-                    </Link>
+                  {item.personalization && (
+                    <span className="account-quote">“{item.personalization}”</span>
                   )}
                 </div>
                 <strong>{money(item.total)}</strong>
@@ -240,8 +165,7 @@ function AccountOrderPage() {
         <div className="account-stack">
           <section className="account-panel">
             <h3>
-              <Truck size={16} aria-hidden="true" />{" "}
-              {order.shippingMethod === "pickup" ? "Retirada" : "Entrega"}
+              <Truck size={16} aria-hidden="true" /> Entrega
             </h3>
             {order.shippingAddress ? (
               <address className="order-address">
@@ -254,13 +178,11 @@ function AccountOrderPage() {
                 CEP {formatZipcode(order.shippingAddress.zipcode)}
               </address>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Retirada na loja: você recebe as instruções quando o pedido estiver pronto.
-              </p>
+              <p className="text-sm text-muted-foreground">Endereço não informado.</p>
             )}
             {order.trackingCode ? (
               <div className="account-tracking">
-                <span>Código de rastreio</span>
+                <span>Código de rastreio{order.carrier ? ` (${order.carrier})` : ""}</span>
                 <strong>{order.trackingCode}</strong>
                 <div className="account-address-actions">
                   <Button
@@ -275,75 +197,63 @@ function AccountOrderPage() {
                     <Copy />
                     Copiar
                   </Button>
-                  <Button variant="ghost" size="sm" asChild>
-                    <a
-                      href="https://rastreamento.correios.com.br/app/index.php"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Rastrear nos Correios
-                    </a>
-                  </Button>
                 </div>
               </div>
             ) : (
-              order.shippingMethod === "delivery" && (
-                <p className="text-sm text-muted-foreground">
-                  O código de rastreio aparece aqui quando o pedido for enviado.
-                </p>
-              )
+              <p className="text-sm text-muted-foreground">
+                O código de rastreio aparece aqui quando o pedido for enviado.
+              </p>
+            )}
+            {!closed && order.status !== "delivered" && (
+              <div className="mt-3">
+                <TelegramConnect orderId={order.id} token={order.publicToken} paid={paid} />
+              </div>
             )}
           </section>
 
           <section className="account-panel">
             <h3>
-              <CreditCard size={16} aria-hidden="true" /> Pagamentos
+              <CreditCard size={16} aria-hidden="true" /> Pagamento
             </h3>
-            {order.payments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum pagamento iniciado.</p>
-            ) : (
-              <ul className="account-payments">
-                {order.payments.map((p) => (
-                  <li key={p.id}>
+            {paid ? (
+              <>
+                <ul className="account-payments">
+                  <li>
                     <div>
                       <strong>
-                        {paymentMethodLabel[p.method]}
-                        {p.cardLastFour ? ` •••• ${p.cardLastFour}` : ""}
-                        {p.installments > 1 ? ` · ${p.installments}x` : ""}
+                        {order.paymentMethod ? methodLabel[order.paymentMethod] : "Pagamento"}
+                        {order.paymentProvider === "demo" ? " (simulado)" : ""}
                       </strong>
-                      <span>
-                        {formatDateTime(p.approvedAt ?? p.createdAt)} ·{" "}
-                        {paymentStatusLabel[p.status]}
-                      </span>
-                      {p.refundedAmount > 0 && <span>Reembolsado: {money(p.refundedAmount)}</span>}
+                      <span>Aprovado em {formatDateTime(order.paidAt ?? order.createdAt)}</span>
                     </div>
-                    <strong>{money(p.amount)}</strong>
+                    <strong>{money(order.total)}</strong>
                   </li>
-                ))}
-              </ul>
-            )}
-            {approvedPayments.length > 0 && (
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/cliente/comprovante/$id" params={{ id: order.id }}>
-                  <FileText />
-                  Ver comprovante
-                </Link>
-              </Button>
+                </ul>
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/cliente/comprovante/$id" params={{ id: order.id }}>
+                    <FileText />
+                    Ver comprovante
+                  </Link>
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">Nenhum pagamento aprovado ainda.</p>
             )}
           </section>
 
-          <section className="account-panel">
-            <h3>Histórico</h3>
-            <ol className="order-timeline">
-              {order.events.map((e, i) => (
-                <li key={i}>
-                  <strong>{e.status ? orderStatusLabel[e.status] : "Atualização"}</strong>
-                  <span>{e.message}</span>
-                  <time>{formatDateTime(e.createdAt)}</time>
-                </li>
-              ))}
-            </ol>
-          </section>
+          {order.events.length > 0 && (
+            <section className="account-panel">
+              <h3>Histórico</h3>
+              <ol className="order-timeline">
+                {order.events.map((e, i) => (
+                  <li key={i}>
+                    <strong>{orderStatusLabel[e.status]}</strong>
+                    <time>{formatDateTime(e.createdAt)}</time>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </div>
       </div>
     </div>

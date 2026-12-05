@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ import { accountSaveProfile } from "@/lib/account.functions";
 import { profileSchema, type AccountProfile } from "@/lib/account-schema";
 import { formatCpf, formatPhone } from "@/lib/checkout-schema";
 import { supabase } from "@/integrations/supabase/client";
+import { friendlyError } from "@/lib/error-message";
 
 export const Route = createFileRoute("/cliente/perfil")({
   head: () => ({
@@ -31,17 +32,41 @@ function ProfilePage() {
         Carregando…
       </p>
     );
+  // Sem o cadastro do cliente disponível, a página continua útil: mostra o
+  // e-mail da conta e a troca de senha (os dados de entrega vão no checkout).
   if (profile.isError)
     return (
-      <p className="form-error" role="alert">
-        Não foi possível carregar seus dados.
-      </p>
+      <div className="account-stack">
+        <AccountEmail />
+        <PasswordForm />
+      </div>
     );
   return (
     <div className="account-stack">
       <ProfileForm key={`${profile.data.name}-${profile.data.phone}`} profile={profile.data} />
       <PasswordForm />
     </div>
+  );
+}
+
+function AccountEmail() {
+  const [email, setEmail] = useState("");
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? ""));
+  }, []);
+  return (
+    <AccountSection
+      title="Meu perfil"
+      description="Nome, telefone e endereço de entrega são informados no checkout de cada pedido."
+    >
+      <div className="account-form-grid">
+        <div className="account-field span-2">
+          <Label htmlFor="account-email">E-mail da conta</Label>
+          <Input id="account-email" value={email} disabled />
+          <small>Seus pedidos feitos com este e-mail aparecem em "Meus pedidos".</small>
+        </div>
+      </div>
+    </AccountSection>
   );
 }
 
@@ -71,7 +96,7 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
       toast.success("Dados atualizados.");
       void client.invalidateQueries({ queryKey: ["account", "profile"] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível salvar.");
+      toast.error(friendlyError(err, "Não foi possível salvar."));
     } finally {
       setBusy(false);
     }

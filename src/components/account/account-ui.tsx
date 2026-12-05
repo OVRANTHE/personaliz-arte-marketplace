@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { queryOptions } from "@tanstack/react-query";
 import { accountProfile } from "@/lib/account.functions";
-import { myOrders } from "@/lib/orders.functions";
+import { myStoreOrders } from "@/lib/store-account.functions";
 import { money } from "@/lib/catalog";
 import {
   formatDateTime,
@@ -19,10 +19,12 @@ export const profileQuery = queryOptions({
   queryFn: () => accountProfile(),
   retry: false,
 });
+// Pedidos vêm do GestECH, onde o checkout da loja grava as compras.
 export const ordersQuery = queryOptions({
   queryKey: ["account", "orders"],
-  queryFn: () => myOrders(),
+  queryFn: () => myStoreOrders(),
   retry: false,
+  refetchInterval: 30_000,
 });
 
 export function OrderList({ orders }: { orders: OrderSummary[] }) {

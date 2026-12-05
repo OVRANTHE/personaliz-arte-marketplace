@@ -29,6 +29,7 @@ import {
   type PaymentMethod,
 } from "@/lib/order-status";
 import { rememberOrder } from "@/lib/order-history";
+import { friendlyError } from "@/lib/error-message";
 
 type OrderSearch = { token?: string | undefined };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -97,7 +98,7 @@ function OrderPage() {
       await cancel({ data: { orderId: order.id, ...(token ? { token } : {}) } });
       refresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Não foi possível cancelar.");
+      alert(friendlyError(err, "Não foi possível cancelar."));
     } finally {
       setCancelling(false);
     }

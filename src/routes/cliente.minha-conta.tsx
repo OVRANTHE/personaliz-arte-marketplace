@@ -51,13 +51,21 @@ function AccountHome() {
         <Link to="/cliente/perfil" className="account-card">
           <UserRound aria-hidden="true" />
           <strong>{p?.name || "Meu perfil"}</strong>
-          <span>{missing.length ? `Complete: ${missing.join(", ")}` : "Dados completos"}</span>
+          <span>
+            {!p
+              ? "E-mail e senha de acesso"
+              : missing.length
+                ? `Complete: ${missing.join(", ")}`
+                : "Dados completos"}
+          </span>
         </Link>
-        <Link to="/cliente/enderecos" className="account-card">
-          <MapPin aria-hidden="true" />
-          <strong>{p ? p.addresses.length : "…"}</strong>
-          <span>endereço(s) salvo(s)</span>
-        </Link>
+        {p && (
+          <Link to="/cliente/enderecos" className="account-card">
+            <MapPin aria-hidden="true" />
+            <strong>{p.addresses.length}</strong>
+            <span>endereço(s) salvo(s)</span>
+          </Link>
+        )}
       </div>
 
       <AccountSection

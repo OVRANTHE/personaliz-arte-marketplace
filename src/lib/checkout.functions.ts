@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { checkoutSchema } from "./checkout-schema";
+import { storeCheckoutSchema } from "./checkout-schema";
 
 const storeBaseUrl = () =>
   (process.env["GESTECH_STORE_URL"] ?? "http://127.0.0.1:3001").replace(
@@ -9,11 +10,18 @@ const storeBaseUrl = () =>
   );
 
 export const createStoreOrder = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => checkoutSchema.parse(input))
+  .inputValidator((input: unknown) => storeCheckoutSchema.parse(input))
   .handler(async ({ data }) => {
+    // Se o cliente estiver logado, repassa o token da conta: o GestECH confirma
+    // a sessão e só mostra pedido não pago no CRM quando há conta. Pedido de
+    // visitante que não pagou fica oculto (checkout abandonado).
+    const authorization = getRequest()?.headers.get("authorization") ?? "";
     const response = await fetch(`${storeBaseUrl()}/api/store/checkout`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(authorization.startsWith("Bearer ") ? { Authorization: authorization } : {}),
+      },
       body: JSON.stringify(data),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
@@ -100,6 +108,39 @@ export const payStoreOrder = createServerFn({ method: "POST" })
       total: number;
       alreadyPaid?: boolean;
     };
+  });
+
+/**
+ * Avisos pelo Telegram (feitos pelo GestECH): link do bot para o pedido e se
+ * o cliente já ativou. Se o GestECH não tiver bot configurado ou não
+ * responder, devolve "desligado" e a loja só esconde o botão.
+ */
+export const getStoreOrderTelegram = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) =>
+    z.object({ orderId: z.string().uuid(), token: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const off = { enabled: false, url: null as string | null, linked: false };
+    try {
+      const response = await fetch(
+        `${storeBaseUrl()}/api/store/orders/${data.orderId}/telegram?token=${data.token}`,
+        { cache: "no-store", signal: AbortSignal.timeout(8000) },
+      );
+      if (!response.ok) return off;
+      const parsed = z
+        .object({
+          enabled: z.boolean(),
+          url: z
+            .string()
+            .regex(/^https:\/\/t\.me\/\w{5,32}\?start=[0-9a-f]{64}$/)
+            .nullable(),
+          linked: z.boolean(),
+        })
+        .safeParse(await response.json());
+      return parsed.success ? parsed.data : off;
+    } catch {
+      return off;
+    }
   });
 
 export const getStoreOrder = createServerFn({ method: "GET" })

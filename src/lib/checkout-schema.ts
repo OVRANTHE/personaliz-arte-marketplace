@@ -2,6 +2,27 @@ import { z } from "zod";
 
 export const onlyDigits = (value: string) => value.replace(/\D/g, "");
 
+/** Máscara de telefone BR enquanto digita: (12) 99113-0311 ou (12) 3456-7890. */
+export function maskPhone(value: string): string {
+  const d = onlyDigits(value).slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  const ddd = d.slice(0, 2);
+  const rest = d.slice(2);
+  // Fixo tem 8 dígitos depois do DDD; celular tem 9.
+  const head = rest.length > 8 ? 5 : 4;
+  if (rest.length <= head) return `(${ddd}) ${rest}`;
+  return `(${ddd}) ${rest.slice(0, head)}-${rest.slice(head)}`;
+}
+
+/** Máscara de CPF enquanto digita: 000.000.000-00. */
+export function maskCpf(value: string): string {
+  const d = onlyDigits(value).slice(0, 11);
+  return d
+    .replace(/^(\d{3})(\d)/, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+}
+
 export function isValidCpf(value: string): boolean {
   const digits = onlyDigits(value);
   if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
@@ -162,3 +183,47 @@ export function formatZipcode(value: string) {
   const d = onlyDigits(value).slice(0, 8);
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
 }
+
+// -----------------------------------------------------------------------------
+// Pedido enviado ao GestECH (/api/store/checkout). É este o formato que a
+// página /checkout monta: endereço dentro do cliente e itens por SKU. O
+// `checkoutSchema` acima é do fluxo antigo (Supabase) e recusava todo pedido.
+// -----------------------------------------------------------------------------
+
+export const storeCheckoutSchema = z.object({
+  customer: z.object({
+    name: customerSchema.shape.name,
+    email: customerSchema.shape.email,
+    phone: z
+      .string()
+      .trim()
+      .transform(onlyDigits)
+      .refine(
+        (value) => /^[1-9]{2}(9\d{8}|[2-8]\d{7})$/.test(value),
+        "Telefone inválido. Use DDD + número, ex.: (12) 99113-0311",
+      ),
+    document: z
+      .string()
+      .trim()
+      .min(1, "Informe o CPF")
+      .refine((value) => isValidCpf(value), "CPF inválido")
+      .transform(onlyDigits),
+    address: addressSchema,
+  }),
+  items: z
+    .array(
+      z.object({
+        sku: z.string().trim().min(1, "SKU inválido").max(80),
+        quantity: z.number().int().min(1, "Quantidade deve ser maior que zero").max(999),
+        personalization: z.string().max(1500).optional(),
+        size: z.string().max(20).optional(),
+        customizationId: z.string().max(120).optional(),
+        hasAudio: z.boolean().optional(),
+      }),
+    )
+    .min(1, "O pedido deve ter ao menos um item")
+    .max(50),
+  note: z.string().trim().max(1500).optional(),
+});
+
+export type StoreCheckoutInput = z.input<typeof storeCheckoutSchema>;

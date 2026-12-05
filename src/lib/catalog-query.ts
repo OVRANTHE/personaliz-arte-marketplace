@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getProduct, getStoreInfo, listProducts } from "./catalog.functions";
+import { getBestSellerIds, getProduct, getStoreInfo, listProducts } from "./catalog.functions";
 
 export const catalogQuery = queryOptions({
   queryKey: ["public-products"],
@@ -19,4 +19,10 @@ export const storeInfoQuery = queryOptions({
   queryKey: ["public-store-info"],
   queryFn: () => getStoreInfo(),
   staleTime: 5 * 60_000,
+});
+
+export const bestSellersQuery = queryOptions({
+  queryKey: ["public-best-sellers"],
+  queryFn: () => getBestSellerIds(),
+  staleTime: 10 * 60_000,
 });

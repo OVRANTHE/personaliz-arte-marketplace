@@ -11,7 +11,8 @@ import { AccountSection, profileQuery } from "@/components/account/account-ui";
 import { accountDeleteAddress, accountSaveAddress } from "@/lib/account.functions";
 import { MAX_ADDRESSES, savedAddressSchema } from "@/lib/account-schema";
 import { formatZipcode, onlyDigits, UFS } from "@/lib/checkout-schema";
-import type { CustomerAddress } from "@/lib/admin-schema";
+import type { CustomerAddress } from "@/lib/account-schema";
+import { friendlyError } from "@/lib/error-message";
 
 export const Route = createFileRoute("/cliente/enderecos")({
   head: () => ({
@@ -52,7 +53,7 @@ function AddressesPage() {
       toast.success("Endereço excluído.");
       refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível excluir.");
+      toast.error(friendlyError(err, "Não foi possível excluir."));
     }
   }
   async function makeDefault(address: CustomerAddress) {
@@ -61,7 +62,7 @@ function AddressesPage() {
       toast.success("Endereço padrão atualizado.");
       refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível atualizar.");
+      toast.error(friendlyError(err, "Não foi possível atualizar."));
     }
   }
 
@@ -239,7 +240,7 @@ function AddressForm({
       toast.success(address ? "Endereço atualizado." : "Endereço salvo.");
       onDone();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível salvar.");
+      toast.error(friendlyError(err, "Não foi possível salvar."));
     } finally {
       setBusy(false);
     }

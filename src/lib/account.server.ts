@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { toAddress } from "./admin-ops.server";
 import { authorizeOrder, buildOrderView, refreshOrder, OrderError } from "./orders.server";
 import {
   MAX_ADDRESSES,
@@ -8,7 +7,36 @@ import {
   savedAddressSchema,
   type AccountOrder,
   type AccountProfile,
+  type CustomerAddress,
 } from "./account-schema";
+
+function toAddress(a: {
+  id: string;
+  label: string;
+  recipient: string;
+  zipcode: string;
+  street: string;
+  number: string;
+  complement: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+  is_default: boolean;
+}): CustomerAddress {
+  return {
+    id: a.id,
+    label: a.label,
+    recipient: a.recipient,
+    zipcode: a.zipcode,
+    street: a.street,
+    number: a.number,
+    complement: a.complement,
+    neighborhood: a.neighborhood,
+    city: a.city,
+    state: a.state,
+    isDefault: a.is_default,
+  };
+}
 
 // Área do cliente. O servidor usa a service role, mas toda consulta é
 // restrita ao usuário autenticado (user_id do token) e ao e-mail confirmado
@@ -109,8 +137,22 @@ export async function saveAddress(userId: string, input: z.output<typeof savedAd
   if (input.id && !ids.includes(input.id)) throw new OrderError("Endereço não encontrado.");
   if (!input.id && ids.length >= MAX_ADDRESSES)
     throw new OrderError(`Você pode guardar até ${MAX_ADDRESSES} endereços.`);
+  // Sempre existe um endereço padrão: desmarcar o atual não deixa a conta sem padrão.
+  let keepsDefault = false;
+  if (input.id && !input.isDefault) {
+    const { data: existing } = await supabaseAdmin
+      .from("customer_addresses")
+      .select("is_default")
+      .eq("id", input.id)
+      .eq("customer_id", customer.id)
+      .maybeSingle();
+    keepsDefault = !!existing?.is_default;
+  }
   const isDefault =
-    input.isDefault || ids.length === 0 || (ids.length === 1 && input.id === ids[0]);
+    input.isDefault ||
+    keepsDefault ||
+    ids.length === 0 ||
+    (ids.length === 1 && input.id === ids[0]);
   if (isDefault)
     await supabaseAdmin
       .from("customer_addresses")

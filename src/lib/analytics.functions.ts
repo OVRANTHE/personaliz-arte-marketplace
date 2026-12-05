@@ -1,9 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { trackEventSchema } from "./bi/types";
+import { z } from "zod";
 
-// Função pública e isolada do painel (não importa nada do admin), usada pela
-// loja para registrar o funil do BI.
+const trackEventSchema = z.object({
+  sessionId: z.string().trim().min(1).max(128),
+  event: z.enum(["page_view", "product_view", "add_to_cart", "checkout_start"]),
+  path: z.string().trim().max(300),
+  productId: z.number().int().positive().nullable(),
+});
 
 const BOT = /bot|crawl|spider|slurp|preview|lighthouse|headless/i;
 
@@ -17,6 +21,7 @@ export const trackEvent = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     try {
       if (BOT.test(getRequest()?.headers.get("user-agent") ?? "")) return { ok: true };
+      if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return { ok: true };
       const path = data.path.startsWith("/") ? data.path.split("?")[0]!.slice(0, 300) : "";
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       await supabaseAdmin.from("analytics_events").insert({

@@ -44,11 +44,9 @@ export type Product = {
   specifications?: { label: string; value: string }[];
 };
 
-// Fotos reais da loja servidas por public/catalogo (funcionam em qualquer
-// hospedagem, ao contrário dos links de assets do editor Lovable).
-const photo = (file: string) => `/catalogo/${file}`;
-export const fallbackImage = photo("tabua-retangular-44cm.jpg");
-export const categoryImages = [fallbackImage, photo("garrafas-termicas-mori.jpg")];
+// Sem foto cadastrada, a vitrine mostra o aviso "Foto indisponível"
+// (SafeImage) em vez de uma imagem genérica.
+export const fallbackImage = "";
 
 /** Catálogo de contingência exibido apenas se o banco estiver indisponível. */
 export const products: Product[] = [
@@ -60,10 +58,10 @@ export const products: Product[] = [
     description: "Tábua de bambu para personalização.",
     price: 45,
     category: "Tábuas",
-    image: photo("tabua-retangular-44cm.jpg"),
+    image: "",
     dimensions: "44,5 × 29 × 1,5 cm",
     capacity: "",
-    imageNote: "Foto real enviada pela loja",
+    imageNote: "Foto aguardando envio",
     featured: true,
   },
   {
@@ -74,10 +72,10 @@ export const products: Product[] = [
     description: "Garrafa com tampa e alça para personalização.",
     price: 35,
     category: "Copos e garrafas",
-    image: photo("garrafas-termicas-mori.jpg"),
+    image: "",
     dimensions: "",
     capacity: "700 ml",
-    imageNote: "Foto real enviada pela loja",
+    imageNote: "Foto aguardando envio",
     featured: true,
   },
   {
@@ -88,10 +86,10 @@ export const products: Product[] = [
     description: "Copo de 350 ml para personalização.",
     price: 25,
     category: "Copos e garrafas",
-    image: photo("copo-termico-taca.jpg"),
+    image: "",
     dimensions: "",
     capacity: "350 ml",
-    imageNote: "Foto real enviada pela loja",
+    imageNote: "Foto aguardando envio",
     featured: false,
   },
   {
@@ -102,10 +100,10 @@ export const products: Product[] = [
     description: "Tábua retangular para personalização.",
     price: 35,
     category: "Tábuas",
-    image: photo("tabua-retangular-33cm.jpg"),
+    image: "",
     dimensions: "33,5 × 21,5 × 1,5 cm",
     capacity: "",
-    imageNote: "Foto real enviada pela loja",
+    imageNote: "Foto aguardando envio",
     featured: false,
   },
   {
@@ -116,10 +114,10 @@ export const products: Product[] = [
     description: "Tábua redonda para personalização.",
     price: 30,
     category: "Tábuas",
-    image: photo("tabua-redonda-24cm.jpg"),
+    image: "",
     dimensions: "24 × 24 cm",
     capacity: "",
-    imageNote: "Foto real enviada pela loja",
+    imageNote: "Foto aguardando envio",
     featured: false,
   },
   {
@@ -130,10 +128,10 @@ export const products: Product[] = [
     description: "Conjunto de faca e garfo de churrasco Caerus.",
     price: 25,
     category: "Churrasco",
-    image: photo("kit-churrasco-caerus.jpg"),
+    image: "",
     dimensions: "",
     capacity: "",
-    imageNote: "Foto real enviada pela loja",
+    imageNote: "Foto aguardando envio",
     featured: false,
   },
   {
@@ -144,10 +142,10 @@ export const products: Product[] = [
     description: "Copo térmico para personalização.",
     price: 25,
     category: "Copos e garrafas",
-    image: photo("copos-termicos-473ml.jpg"),
+    image: "",
     dimensions: "",
     capacity: "473 ml",
-    imageNote: "Foto real enviada pela loja",
+    imageNote: "Foto aguardando envio",
     featured: false,
   },
 ];
@@ -264,12 +262,141 @@ export const whatsappUrl = (text: string) =>
 
 export const normalizeText = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+// ---------------------------------------------------------------------------
+// Busca e categorias inteligentes
+// ---------------------------------------------------------------------------
+
+const STOPWORDS = new Set([
+  "a",
+  "as",
+  "o",
+  "os",
+  "e",
+  "de",
+  "da",
+  "das",
+  "do",
+  "dos",
+  "com",
+  "para",
+  "pra",
+  "em",
+  "um",
+  "uma",
+]);
+
+/** Plural simples do português: "copos" → "copo", "botões" → "botao". */
+const stem = (word: string) => {
+  if (word.length > 4 && word.endsWith("oes")) return `${word.slice(0, -3)}ao`;
+  if (word.length > 3 && word.endsWith("s")) return word.slice(0, -1);
+  return word;
+};
+
+/** Palavras normalizadas (sem acento, minúsculas), separando "700ml" em "700 ml". */
+const words = (text: string) =>
+  normalizeText(text)
+    .replace(/(\d)([a-z])/g, "$1 $2")
+    .replace(/([a-z])(\d)/g, "$1 $2")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .map(stem);
+
+const terms = (text: string) => words(text).filter((w) => !STOPWORDS.has(w));
+
+/**
+ * Palavras extras que puxam produtos para uma categoria, além das palavras do
+ * próprio nome da categoria. Chave: nome da categoria sem acento e minúsculo.
+ */
+const CATEGORY_RELATED: Record<string, string[]> = {
+  "copos e garrafas": ["caneca", "taca", "squeeze", "garrafinha"],
+  churrasco: ["faca", "garfo", "espeto"],
+};
+
+function categoryTerms(category: string) {
+  // Aceita o nome ("Copos e garrafas") ou o slug ("copos-e-garrafas").
+  const key = normalizeText(category).replace(/-/g, " ").replace(/\s+/g, " ").trim();
+  return [...new Set([...terms(category), ...(CATEGORY_RELATED[key] ?? [])])];
+}
+
+/**
+ * O produto aparece na categoria se for dela ou se o nome dele tiver uma
+ * palavra ligada à categoria (ex.: "Copo dose" em "Copos e garrafas").
+ */
+export function productInCategory(product: Product, category: string) {
+  if (category === "Todos" || product.category === category || product.categorySlug === category)
+    return true;
+  const related = categoryTerms(category);
+  if (related.length === 0) return false;
+  return words(product.name).some((w) => related.some((t) => w.startsWith(t)));
+}
+
+/** Distância de edição limitada a 1 (troca, inclusão ou remoção de uma letra). */
+function withinOneEdit(a: string, b: string) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (a.length < b.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+function fieldScore(token: string, fieldWords: string[], weight: number) {
+  let best = 0;
+  for (const w of fieldWords) {
+    if (w === token) best = Math.max(best, weight + 1);
+    else if (w.startsWith(token)) best = Math.max(best, weight);
+    else if (token.length >= 5 && w.length >= 5 && withinOneEdit(w, token))
+      best = Math.max(best, weight - 1);
+  }
+  return best;
+}
+
+/**
+ * Relevância do produto para a busca: todas as palavras digitadas precisam
+ * aparecer (nome, categoria, medida ou descrição); o nome pesa mais.
+ * Retorna 0 quando o produto não combina.
+ */
+export function searchScore(product: Product, search: string) {
+  const tokens = terms(search);
+  if (tokens.length === 0) return 1;
+  const name = words(product.name);
+  const meta = words(`${product.category} ${product.capacity} ${product.dimensions}`);
+  const description = words(product.description);
+  let total = 0;
+  for (const token of tokens) {
+    const score = Math.max(
+      fieldScore(token, name, 4),
+      fieldScore(token, meta, 2),
+      fieldScore(token, description, 1),
+    );
+    if (score === 0) return 0;
+    total += score;
+  }
+  return total;
+}
+
+/** Filtra por categoria (inteligente) e busca; com busca, ordena por relevância. */
 export function filterProducts(search: string, category: string, catalog: Product[] = products) {
-  return catalog.filter(
-    (p) =>
-      (category === "Todos" || p.category === category || p.categorySlug === category) &&
-      normalizeText(`${p.name} ${p.description} ${p.category}`).includes(normalizeText(search)),
-  );
+  return catalog
+    .filter((p) => productInCategory(p, category))
+    .map((p, index) => ({ p, index, score: searchScore(p, search) }))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((r) => r.p);
 }
 
 export type ProductSort = "featured" | "lowest" | "highest" | "name";
@@ -292,4 +419,27 @@ export function imagePoint(
     x: Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)),
     y: Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100)),
   };
+}
+
+export const HERO_PRODUCT_LIMIT = 5;
+
+/**
+ * Produtos do carrossel do hero: primeiro os mais vendidos (na ordem do
+ * ranking), depois os destaques e o resto do catálogo, só com foto e
+ * disponíveis, até `limit`. `bestSeller` diz se veio do ranking de vendas.
+ */
+export function heroProducts(
+  catalog: Product[],
+  bestSellerIds: number[],
+  limit = HERO_PRODUCT_LIMIT,
+): { product: Product; bestSeller: boolean }[] {
+  const usable = catalog.filter((p) => p.image && stockLabel(p).tone !== "out");
+  const byId = new Map(usable.map((p) => [p.id, p]));
+  const picked = new Map<number, boolean>();
+  for (const id of bestSellerIds) if (byId.has(id)) picked.set(id, true);
+  for (const p of usable) if (p.featured && !picked.has(p.id)) picked.set(p.id, false);
+  for (const p of usable) if (!picked.has(p.id)) picked.set(p.id, false);
+  return [...picked.entries()]
+    .slice(0, limit)
+    .map(([id, bestSeller]) => ({ product: byId.get(id)!, bestSeller }));
 }

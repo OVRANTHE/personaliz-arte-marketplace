@@ -4,6 +4,7 @@ import { Check, Copy, ExternalLink, Loader2, QrCode, RefreshCw } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { startPix } from "@/lib/orders.functions";
 import type { PaymentView } from "@/lib/order-status";
+import { friendlyError } from "@/lib/error-message";
 
 function useCountdown(target: string | null) {
   const [now, setNow] = useState(() => Date.now());
@@ -56,7 +57,7 @@ export function PixPanel({
       setPayment(result);
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível gerar o PIX.");
+      setError(friendlyError(err, "Não foi possível gerar o PIX."));
     } finally {
       setBusy(false);
     }

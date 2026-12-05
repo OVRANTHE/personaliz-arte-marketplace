@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { payCard } from "@/lib/orders.functions";
 import { createCardBrick } from "./mercadopago-sdk";
+import { friendlyError } from "@/lib/error-message";
 
 export function CardPanel({
   orderId,
@@ -74,7 +75,7 @@ export function CardPanel({
           }
         } catch (err) {
           const message =
-            err instanceof Error ? err.message : "Não foi possível processar o cartão.";
+            friendlyError(err, "Não foi possível processar o cartão.");
           setError(message);
           throw err instanceof Error ? err : new Error(message);
         }
@@ -87,7 +88,7 @@ export function CardPanel({
       .catch((err: unknown) => {
         if (!cancelled)
           setError(
-            err instanceof Error ? err.message : "Não foi possível abrir o formulário do cartão.",
+            friendlyError(err, "Não foi possível abrir o formulário do cartão."),
           );
       });
     return () => {

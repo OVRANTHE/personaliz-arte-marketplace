@@ -67,7 +67,10 @@ export function mergeCatalog(store: Product[], gestech: GestechProduct[]): Produ
       price: fromCrm.price,
       image: photo || product.image,
       imageNote: photo ? "Foto gerenciada pelo GestECH" : product.imageNote,
+      // O saldo do GestECH é a fonte de verdade: liga o controle de estoque
+      // para que a vitrine limite a quantidade e mostre "Esgotado"/"Últimas".
       stock: fromCrm.stock,
+      trackStock: true,
       published: true,
     });
   }
@@ -78,8 +81,15 @@ export function mergeCatalog(store: Product[], gestech: GestechProduct[]): Produ
     if (matchedSkus.has(sku)) continue;
     matchedSkus.add(sku);
     if (fromCrm.personalizarteId && matchedIds.has(fromCrm.personalizarteId)) continue;
+    // Usa o id da loja quando o CRM já o conhece: mantém a URL do produto e o
+    // checkout (que valida pelo id) coerentes mesmo sem o banco da loja.
+    const linkedId = fromCrm.personalizarteId;
+    const id =
+      linkedId && !usedIds.has(linkedId)
+        ? (usedIds.add(linkedId), linkedId)
+        : idForSku(fromCrm.sku, usedIds);
     merged.push({
-      id: idForSku(fromCrm.sku, usedIds),
+      id,
       sku: fromCrm.sku,
       name: fromCrm.name,
       description: fromCrm.description,
@@ -92,6 +102,7 @@ export function mergeCatalog(store: Product[], gestech: GestechProduct[]): Produ
       published: true,
       featured: false,
       stock: fromCrm.stock,
+      trackStock: true,
     });
   }
 

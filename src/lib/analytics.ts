@@ -58,8 +58,8 @@ function firstTime(session: string, marker: string): boolean {
 export function track(event: FunnelEvent, options: { path?: string; productId?: number | null } = {}) {
   if (typeof window === "undefined") return;
   const path = (options.path ?? window.location.pathname).slice(0, 300);
-  // Área administrativa e área do cliente não entram no funil da loja.
-  if (path.startsWith("/admin") || path.startsWith("/cliente")) return;
+  // A área do cliente não entra no funil da loja.
+  if (path.startsWith("/cliente")) return;
   const session = sessionId();
   if (!session) return;
   const marker =

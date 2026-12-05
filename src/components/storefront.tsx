@@ -3,22 +3,44 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
+  ChevronRight,
+  Clock,
   CreditCard,
   Gift,
+  Flame,
   MessageCircle,
-  PackageCheck,
+  PenTool,
   QrCode,
   Search,
   ShieldCheck,
   Sparkles,
   Star,
-  Zap,
+  Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { catalogQuery } from "@/lib/catalog-query";
-import { fallbackImage, filterProducts, sortProducts, type ProductSort } from "@/lib/catalog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { bestSellersQuery, catalogQuery, storeInfoQuery } from "@/lib/catalog-query";
+import {
+  fallbackImage,
+  filterProducts,
+  heroProducts,
+  money,
+  productPrice,
+  productSlug,
+  sortProducts,
+  type ProductSort,
+} from "@/lib/catalog";
 import { StoreShell, WhatsAppButton, chatLink } from "./store/store-shell";
-import { HeroPhoto } from "./store/hero-photo";
+import { HeroCarousel, type HeroSlide } from "./store/hero-photo";
 import { ProductCard } from "./store/product-card";
 import { SafeImage } from "./store/safe-image";
 
@@ -32,32 +54,41 @@ type Page = "home" | "catalog" | "about" | "contact";
  */
 const HERO_RATING: { rating: number; customers: number } | null = null;
 
-function HeroTrust() {
-  if (HERO_RATING) {
-    const rating = HERO_RATING.rating.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-    return (
-      <p className="hero-trust">
-        <span className="hero-trust-stars" aria-hidden="true">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Star key={i} />
-          ))}
-        </span>
-        <span>
-          <strong>{rating}/5</strong> por mais de{" "}
-          {HERO_RATING.customers.toLocaleString("pt-BR")} clientes
-        </span>
-      </p>
-    );
-  }
+/** Selo de avaliação: aparece só quando HERO_RATING tiver números reais. */
+function HeroRating() {
+  if (!HERO_RATING) return null;
+  const rating = HERO_RATING.rating.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   return (
     <p className="hero-trust">
-      <span className="hero-trust-icon" aria-hidden="true">
-        <ShieldCheck />
+      <span className="hero-trust-stars" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Star key={i} />
+        ))}
       </span>
       <span>
-        <strong>Arte conferida pela loja</strong> antes da produção
+        <strong>{rating}/5</strong> por mais de {HERO_RATING.customers.toLocaleString("pt-BR")}{" "}
+        clientes
       </span>
     </p>
+  );
+}
+
+const heroTrustItems = [
+  { Icon: ShieldCheck, text: "Compra segura" },
+  { Icon: CreditCard, text: "PIX ou cartão" },
+  { Icon: PenTool, text: "Arte aprovada antes de produzir" },
+];
+
+function HeroTrustRow() {
+  return (
+    <ul className="hero-trust-row">
+      {heroTrustItems.map(({ Icon, text }) => (
+        <li key={text}>
+          <Icon aria-hidden="true" />
+          {text}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -65,7 +96,10 @@ function About({ full = false }: { full?: boolean }) {
   return (
     <section className={`store-section ${full ? "about-page" : ""}`}>
       <div className="store-container about-inner">
-        <SafeImage src="/sobre/canecas-personalizadas.jpg" alt="Canecas de chope personalizadas com nomes e escudos de time" />
+        <SafeImage
+          src="/sobre/canecas-personalizadas.jpg"
+          alt="Canecas de chope personalizadas com nomes e escudos de time"
+        />
         <div>
           <span className="eyebrow">Cada detalhe tem uma história</span>
           <h2>
@@ -117,10 +151,12 @@ function CatalogSection({
   const [sort, setSort] = useState<ProductSort>("featured");
   useEffect(() => setSearch(initialSearch), [initialSearch]);
   const category = initialCategory;
-  const list = useMemo(
-    () => sortProducts(filterProducts(search, category, products), sort),
-    [search, category, sort, products],
-  );
+  const searching = search.trim().length > 0;
+  const list = useMemo(() => {
+    const found = filterProducts(search, category, products);
+    // Com busca, "featured" mantém a ordem por relevância vinda do filtro.
+    return searching && sort === "featured" ? found : sortProducts(found, sort);
+  }, [search, searching, category, sort, products]);
   const applyCategory = (c: string) => {
     void navigate({ to: "/catalogo", search: { categoria: c, busca: search.trim() || undefined } });
   };
@@ -158,7 +194,9 @@ function CatalogSection({
             value={sort}
             onChange={(e) => setSort(e.target.value as ProductSort)}
           >
-            <option value="featured">Ordenar: destaques</option>
+            <option value="featured">
+              {searching ? "Ordenar: relevância" : "Ordenar: destaques"}
+            </option>
             <option value="lowest">Menor preço</option>
             <option value="highest">Maior preço</option>
             <option value="name">Nome: A a Z</option>
@@ -206,34 +244,244 @@ function CatalogSection({
   );
 }
 
+/**
+ * Benefícios da loja com dados reais de store_settings. Sem configuração, cada
+ * item cai num texto genérico verdadeiro (nunca um prazo, frete ou parcela inventado).
+ */
+type BenefitDetails = {
+  heading: string;
+  steps: string[];
+  link?: { to: "/catalogo" | "/cliente/pedidos"; label: string };
+};
+
+type Benefit = {
+  Icon: typeof Truck;
+  title: string;
+  text: string;
+  details: BenefitDetails;
+};
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "60" → "1 hora", "90" → "1 hora e 30 minutos", "45" → "45 minutos". */
+function formatMinutes(total: number) {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (hours === 0) return plural(minutes, "minuto", "minutos");
+  if (minutes === 0) return plural(hours, "hora", "horas");
+  return `${plural(hours, "hora", "horas")} e ${plural(minutes, "minuto", "minutos")}`;
+}
+
+/**
+ * Benefícios da loja com dados reais de store_settings, e o "como funciona"
+ * de cada um. Sem configuração, cada item cai num texto genérico verdadeiro
+ * (nunca um prazo, frete ou parcela inventado).
+ */
+function useBenefits(): Benefit[] {
+  const { data: info } = useSuspenseQuery(storeInfoQuery);
+  const flat = info.shippingFlatRate != null ? money(info.shippingFlatRate) : null;
+  const shippingTitle =
+    info.freeShippingMin != null
+      ? `Frete grátis acima de ${money(info.freeShippingMin)}`
+      : flat
+        ? `Frete fixo de ${flat}`
+        : "Entrega ou retirada";
+  const deliveryStep =
+    info.freeShippingMin != null
+      ? `Entrega: frete grátis em compras acima de ${money(info.freeShippingMin)}${
+          flat ? `; abaixo disso, frete fixo de ${flat}` : ""
+        }.`
+      : flat
+        ? `Entrega: frete fixo de ${flat}, já somado no resumo do pedido.`
+        : "Entrega: o valor do frete aparece no resumo do pedido, antes de você pagar.";
+  const days = info.productionDays;
+  const installments = info.maxInstallments;
+
+  return [
+    {
+      Icon: Truck,
+      title: shippingTitle,
+      text:
+        info.pickupEnabled === true
+          ? "Ou retire com a gente, sem custo"
+          : "Opções de entrega no fechamento",
+      details: {
+        heading: "Como funciona a entrega",
+        steps: [
+          info.pickupEnabled === true
+            ? "No fechamento do pedido, escolha entre receber no seu endereço ou retirar com a gente."
+            : "No fechamento do pedido, informe o endereço de entrega.",
+          deliveryStep,
+          ...(info.pickupEnabled === true
+            ? [
+                `Retirada: sem custo de frete.${
+                  info.pickupInstructions ? ` ${info.pickupInstructions}` : ""
+                }`,
+              ]
+            : []),
+          "O envio acontece quando a peça fica pronta, e você acompanha cada etapa do pedido na sua conta.",
+        ],
+        link: { to: "/cliente/pedidos", label: "Acompanhar meus pedidos" },
+      },
+    },
+    {
+      Icon: Clock,
+      title:
+        days != null
+          ? `Produção em até ${plural(days, "dia", "dias")}`
+          : "Arte aprovada antes de produzir",
+      text: days != null ? "Contados após a aprovação da arte" : "Prazo combinado na aprovação",
+      details: {
+        heading: "Como funciona a personalização",
+        steps: [
+          "Escolha o produto e marque na foto o lugar onde quer a personalização.",
+          "Conte sua ideia por texto, grave um áudio ou envie imagens de referência.",
+          "A loja confere a sua arte antes de começar a produção e entra em contato se precisar de algum ajuste.",
+          days != null
+            ? `A produção leva até ${plural(days, "dia", "dias")}, contados a partir da aprovação da arte.`
+            : "O prazo de produção é confirmado junto com a aprovação da arte.",
+        ],
+        link: { to: "/catalogo", label: "Escolher um produto" },
+      },
+    },
+    {
+      Icon: QrCode,
+      title: "PIX com aprovação na hora",
+      text: "QR Code e copia e cola",
+      details: {
+        heading: "Como funciona o pagamento por PIX",
+        steps: [
+          "No fechamento do pedido, escolha PIX: aparece um QR Code e um código copia e cola.",
+          "Pague pelo app do seu banco. Assim que o Mercado Pago confirma, o pedido é atualizado sozinho.",
+          info.reservationMinutes != null
+            ? `Seus itens ficam reservados por ${formatMinutes(info.reservationMinutes)} enquanto o pagamento não é feito.`
+            : "Seus itens ficam reservados por um tempo enquanto o pagamento não é feito.",
+          "Se o prazo passar, é só montar o pedido de novo.",
+        ],
+      },
+    },
+    {
+      Icon: CreditCard,
+      title:
+        installments != null && installments > 1
+          ? `Até ${installments}x no cartão`
+          : "Cartão de crédito ou débito",
+      text: "Pagamento seguro Mercado Pago",
+      details: {
+        heading: "Como funciona o pagamento com cartão",
+        steps: [
+          "Pague com cartão de crédito ou débito no formulário seguro do Mercado Pago.",
+          ...(installments != null && installments > 1
+            ? [
+                `No crédito, dá para parcelar em até ${installments}x. As condições de cada parcela aparecem antes de você confirmar.`,
+              ]
+            : []),
+          "Os dados do cartão vão direto para o Mercado Pago: a PersonalizArte não recebe nem guarda o número do seu cartão.",
+          "Às vezes o Mercado Pago deixa o pagamento em análise. Nesse caso, o resultado sai em até 2 dias úteis e o pedido é atualizado sozinho.",
+        ],
+      },
+    },
+  ];
+}
+
+/** Card de benefício que abre o "como funciona" ao ser clicado. */
+function BenefitCard({ benefit }: { benefit: Benefit }) {
+  const { Icon, title, text, details } = benefit;
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost" className="benefit" aria-haspopup="dialog">
+          <span className="benefit-icon" aria-hidden="true">
+            <Icon />
+          </span>
+          <span className="benefit-text">
+            <strong>{title}</strong>
+            <small>{text}</small>
+          </span>
+          <span className="benefit-more" aria-hidden="true">
+            <ChevronRight />
+          </span>
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="benefit-dialog">
+        <DialogHeader>
+          <span className="benefit-icon" aria-hidden="true">
+            <Icon />
+          </span>
+          <DialogTitle>{details.heading}</DialogTitle>
+          <DialogDescription>{title}</DialogDescription>
+        </DialogHeader>
+        <ol className="benefit-steps">
+          {details.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <DialogFooter className="benefit-dialog-footer">
+          <DialogClose asChild>
+            <Button variant="outline">Entendi</Button>
+          </DialogClose>
+          {details.link && (
+            <DialogClose asChild>
+              <Button asChild>
+                <Link
+                  to={details.link.to}
+                  search={details.link.to === "/catalogo" ? { categoria: "Todos" } : {}}
+                >
+                  {details.link.label}
+                  <ArrowRight />
+                </Link>
+              </Button>
+            </DialogClose>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function Home() {
   const { data: products } = useSuspenseQuery(catalogQuery);
+  const benefits = useBenefits();
+  const { data: bestSellerIds } = useSuspenseQuery(bestSellersQuery);
+  const heroSlides = useMemo<HeroSlide[]>(
+    () =>
+      heroProducts(products, bestSellerIds).map(({ product, bestSeller }) => ({
+        src: product.image,
+        alt: product.name,
+        product: {
+          slug: productSlug(product),
+          name: product.name,
+          price: productPrice(product.price),
+          bestSeller,
+        },
+      })),
+    [products, bestSellerIds],
+  );
   const availableCategories = useMemo(
     () => [...new Set(products.map((p) => p.category))],
     [products],
   );
   const featured = products.filter((p) => p.featured);
+  // Completa a vitrine com outros produtos até fechar fileiras de 4, para não
+  // sobrar espaço vazio quando poucos produtos estão marcados como destaque.
+  const rowTarget = featured.length > 4 ? 8 : 4;
+  const highlights = [...featured, ...products.filter((p) => !p.featured)].slice(
+    0,
+    Math.max(rowTarget, featured.length),
+  );
   return (
     <>
       <section className="hero">
         <div className="hero-media">
-          <HeroPhoto src="/hero/tabua-kit-churrasco-silvio.jpg" />
-          <div className="hero-float-card">
-            <span className="hero-float-icon" aria-hidden="true">
-              <Zap />
-            </span>
-            <strong>Personalização a laser incluída</strong>
-          </div>
+          <HeroCarousel slides={heroSlides} />
         </div>
         <div className="store-container hero-content">
-          <span className="eyebrow">
-            <Sparkles size={14} />
-            PersonalizArte · Presentes personalizados
+          <span className="hero-pill">
+            <Sparkles size={16} aria-hidden="true" />
+            Personalizados com carinho
           </span>
           <h1>
-            Presentes únicos.
-            <br />
-            Feitos <span>para você.</span>
+            Presenteie com <span>personalidade!</span>
           </h1>
           <p>
             Escolha o produto, conte sua ideia por texto, áudio ou imagem de referência e pague com
@@ -246,86 +494,100 @@ function Home() {
                 <ArrowRight />
               </Link>
             </Button>
-            <WhatsAppButton outline>Fale com a gente</WhatsAppButton>
+            {highlights.length > 0 && (
+              <Button asChild variant="outline" size="store">
+                <a href="#destaques">
+                  <Gift />
+                  Ver destaques
+                </a>
+              </Button>
+            )}
           </div>
-          <HeroTrust />
-          <div className="hero-brand">Para quem você ama. Para a sua empresa. Para você.</div>
+          <HeroRating />
+          <HeroTrustRow />
         </div>
       </section>
       <section className="benefits">
         <div className="store-container benefit-grid">
-          {[
-            { Icon: Sparkles, title: "Feito do seu jeito", text: "Texto, áudio e referências" },
-            { Icon: QrCode, title: "PIX com aprovação na hora", text: "QR Code e copia e cola" },
-            { Icon: CreditCard, title: "Cartão de crédito", text: "Pagamento seguro Mercado Pago" },
-            {
-              Icon: PackageCheck,
-              title: "Acompanhe seu pedido",
-              text: "Status atualizado em tempo real",
-            },
-          ].map(({ Icon, title, text }) => (
-            <div className="benefit" key={title}>
-              <span className="benefit-icon" aria-hidden="true">
-                <Icon />
-              </span>
-              <div>
-                <strong>{title}</strong>
-                <small>{text}</small>
-              </div>
-            </div>
+          {benefits.map((benefit) => (
+            <BenefitCard key={benefit.title} benefit={benefit} />
           ))}
         </div>
       </section>
       <section className="store-section">
         <div className="store-container">
-          <div className="section-heading">
-            <div>
-              <h2>O que vamos personalizar?</h2>
-              <p>Encontre a inspiração para o seu próximo presente.</p>
-            </div>
-            <Link className="section-link" to="/catalogo" search={{ categoria: "Todos" }}>
-              Ver todas as categorias
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-          <div className="category-grid">
-            {availableCategories.map((c) => (
-              <Button asChild variant="category" key={c}>
-                <Link to="/catalogo" search={{ categoria: c }}>
-                  <SafeImage
-                    src={products.find((p) => p.category === c && p.image)?.image ?? fallbackImage}
-                    alt={c}
-                    className="category-image"
-                  />
-                  <span className="category-label">
-                    {c}
-                    <ArrowRight size={13} />
-                  </span>
-                </Link>
-              </Button>
-            ))}
-          </div>
-        </div>
-      </section>
-      {featured.length > 0 && (
-        <section className="featured-section">
-          <div className="store-container">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow mb-2">Os queridinhos da PersonalizArte</span>
-                <h2>Pequenos presentes, grandes sorrisos</h2>
-                <p>Uma seleção especial para se apaixonar.</p>
-              </div>
+          <div className="category-showcase">
+            <div className="category-intro">
+              <h2>
+                Explore nossas <span>categorias</span>
+              </h2>
+              <svg className="title-swash" viewBox="0 0 200 14" aria-hidden="true">
+                <path d="M2 10 C 50 2, 120 2, 198 8" />
+              </svg>
               <Link className="section-link" to="/catalogo" search={{ categoria: "Todos" }}>
-                Ver todos os produtos
+                Ver todas as categorias
                 <ArrowRight size={14} />
               </Link>
             </div>
+            <div className="category-grid">
+              {availableCategories.map((c) => (
+                <Button asChild variant="category" key={c}>
+                  <Link to="/catalogo" search={{ categoria: c }}>
+                    <SafeImage
+                      src={
+                        products.find((p) => p.category === c && p.image)?.image ?? fallbackImage
+                      }
+                      alt={c}
+                      className="category-image"
+                    />
+                    <span className="category-label">
+                      {c}
+                      <span className="category-chevron" aria-hidden="true">
+                        <ChevronRight size={14} />
+                      </span>
+                    </span>
+                  </Link>
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+      {highlights.length > 0 && (
+        <section className="featured-section" id="destaques">
+          <div className="store-container">
+            <div className="section-heading">
+              <div>
+                <h2 className="title-with-icon">
+                  <Flame aria-hidden="true" />
+                  <span>
+                    Produtos em <span className="title-accent">destaque</span>
+                  </span>
+                </h2>
+                <p>Os queridinhos da PersonalizArte, prontos para personalizar.</p>
+              </div>
+              <Button asChild variant="outline" className="pill-link">
+                <Link to="/catalogo" search={{ categoria: "Todos" }}>
+                  Ver mais produtos
+                  <ArrowRight />
+                </Link>
+              </Button>
+            </div>
             <div className="product-grid">
-              {featured.map((p) => (
+              {highlights.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
             </div>
+            {products.length > highlights.length && (
+              <div className="featured-more">
+                <Button asChild variant="outline" size="store">
+                  <Link to="/catalogo" search={{ categoria: "Todos" }}>
+                    Ver todos os {products.length} produtos
+                    <ArrowRight />
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -344,7 +606,7 @@ function CustomBand() {
             <p>Conte para a gente. Vamos dar vida ao seu próximo presente.</p>
           </div>
         </div>
-        <WhatsAppButton>
+        <WhatsAppButton outline>
           Vamos criar juntos
           <ArrowRight />
         </WhatsAppButton>
@@ -365,7 +627,7 @@ export function Storefront({
   return (
     <StoreShell search={initialSearch}>
       {page === "home" && <Home />}
-      {(page === "home" || page === "catalog") && (
+      {page === "catalog" && (
         <CatalogSection
           page={page}
           initialCategory={initialCategory}

@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { Home, LogOut, MapPin, Package, ShieldCheck, UserRound } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { profileQuery } from "@/components/account/account-ui";
+import { Home, LogOut, MapPin, Package, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StoreShell } from "@/components/store/store-shell";
 import { AuthForm } from "@/components/admin-login";
 import { supabase } from "@/integrations/supabase/client";
 
 // Área do cliente (/cliente/*): login de cliente e menu próprio; as páginas
-// filhas só carregam com login. O painel tem login e sessão próprios em
-// /admin/login: entrar ou sair aqui nunca altera a sessão do painel.
+// filhas só carregam com login.
 
 export const Route = createFileRoute("/cliente")({
   head: () => ({
@@ -31,20 +31,34 @@ const menu = [
 
 function CustomerLayout() {
   const queryClient = useQueryClient();
-  const [session, setSession] = useState<{ email: string } | null>(null);
+  const [session, setSession] = useState<{ id: string; email: string } | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    let lastUserId: string | null | undefined;
+    // Sessão expirou, saiu em outra aba ou outra pessoa entrou: descarta os
+    // dados da conta anterior antes de renderizar o próximo usuário.
+    const apply = (user: { id: string; email?: string } | null) => {
+      const id = user?.id ?? null;
+      if (lastUserId !== undefined && lastUserId !== id)
+        queryClient.removeQueries({ queryKey: ["account"] });
+      lastUserId = id;
+      setSession(user ? { id: user.id, email: user.email ?? "" } : null);
+    };
     void supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session ? { email: data.session.user.email ?? "" } : null);
+      apply(data.session?.user ?? null);
       setReady(true);
     });
     const { data } = supabase.auth.onAuthStateChange((_event, current) => {
-      setSession(current ? { email: current.user.email ?? "" } : null);
+      apply(current?.user ?? null);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [queryClient]);
 
+  // Endereços salvos dependem do cadastro do cliente no Supabase da loja; se
+  // ele não estiver disponível, o item some do menu (o checkout pede o endereço).
+  const profile = useQuery({ ...profileQuery, enabled: !!session });
+  const items = menu.filter((item) => item.to !== "/cliente/enderecos" || profile.isSuccess);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -72,13 +86,6 @@ function CustomerLayout() {
                 titles={{ login: "Entrar", signup: "Criar conta", reset: "Recuperar senha" }}
                 signupNotice="Enviamos um link de confirmação para o seu e-mail. Ao confirmar, seus pedidos feitos com este e-mail aparecem aqui."
               />
-              <p className="account-staff-link">
-                É da equipe da loja?{" "}
-                <Link to="/admin/login" className="section-link">
-                  <ShieldCheck size={13} />
-                  Acesso administrativo
-                </Link>
-              </p>
             </div>
             <div className="account-aside">
               <h2>Na sua conta você</h2>
@@ -97,7 +104,7 @@ function CustomerLayout() {
         ) : (
           <div className="account-layout">
             <nav className="account-nav" aria-label="Minha conta">
-              {menu.map((item) => (
+              {items.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}

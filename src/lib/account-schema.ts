@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { addressSchema, isValidCpf, onlyDigits } from "./checkout-schema";
-import type { CustomerAddress } from "./admin-schema";
 import type { OrderView } from "./order-status";
 
 // Área do cliente: validações e tipos seguros para o navegador.
@@ -45,4 +44,18 @@ export type AccountProfile = {
 export type AccountOrder = OrderView & {
   publicToken: string;
   attachments: { itemId: number; personalizationId: string }[];
+};
+
+export type CustomerAddress = {
+  id: string;
+  label: string;
+  recipient: string;
+  zipcode: string;
+  street: string;
+  number: string;
+  complement: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+  isDefault: boolean;
 };
